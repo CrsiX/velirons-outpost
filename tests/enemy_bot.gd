@@ -27,7 +27,8 @@ func _run() -> void:
 	for k in Game.locked_kinds():
 		game.unlocks[k] = true
 	await frames(3)
-	game.wrathwoods.allowed = false  # (only _test_wrathwood wakes trees)
+	# Only _test_wrathwood wakes trees
+	game.wrathwoods.allowed = false
 	game.waves.countdown = 99999.0
 	game.waves.hold = true
 	game.player_village.events.logged.connect(func(l: int, text: String) -> void:
@@ -69,7 +70,12 @@ func _run() -> void:
 ## An enemy of `kind` at `at`. `walk`: it walks the roads from there to the
 ## village; else it stands still.
 func spawn(kind: String, at: Vector2, hp_scale: float = 1.0, walk: bool = false) -> Enemy:
-	game.waves._spawn({"kind": kind, "spawn": game.map.edge_spawns[0], "hp_scale": hp_scale, "village": game.player_village})
+	game.waves._spawn({
+		"kind": kind,
+		"spawn": game.map.edge_spawns[0],
+		"hp_scale": hp_scale,
+		"village": game.player_village,
+	})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	if walk:
@@ -99,7 +105,10 @@ func _test_attack_rate() -> void:
 	var cooldown := gob.data().attack_cooldown
 	for s in FRAME_STEPS:
 		var every := mean_interval(strikes, s)
-		check(absf(every / cooldown - 1.0) < 0.01, "frames of %.3f s: a goblin's blow every %.4f s (cooldown %.2f)" % [s, every, cooldown])
+		check(
+			absf(every / cooldown - 1.0) < 0.01,
+			"frames of %.3f s: a goblin's blow every %.4f s (cooldown %.2f)" % [s, every, cooldown],
+		)
 	h.remove_from_group(Groups.MELEE_DEFENDERS)
 	h.hp = h.max_hp()
 	kill(gob)
@@ -121,7 +130,10 @@ func _test_kill_xp() -> void:
 	g.hp = 0.1
 	xp0 = hero.xp
 	hero._strike(g)
-	check(g.dead and hero.xp - xp0 == per_hit + bonus, "the last hit: %d + %d XP (+%d)" % [per_hit, bonus, hero.xp - xp0])
+	check(
+		g.dead and hero.xp - xp0 == per_hit + bonus,
+		"the last hit: %d + %d XP (+%d)" % [per_hit, bonus, hero.xp - xp0],
+	)
 	# Badly hurt, a fight pays more: x1 at HeroData low_hp_xp_below, the top factor at 0 HP.
 	var below := HeroData.instance().low_hp_xp_below
 	var top := HeroData.instance().low_hp_xp_top
@@ -129,11 +141,17 @@ func _test_kill_xp() -> void:
 	check(is_equal_approx(hero.combat_xp_factor(), 1.0), "at %d %% HP a fight's XP is as usual" % roundi(below * 100.0))
 	hero.hp = hero.max_hp() * below * 0.5
 	var mid := (1.0 + top) * 0.5
-	check(is_equal_approx(hero.combat_xp_factor(), mid), "halfway down from there: x%.2f (x%.2f)" % [mid, hero.combat_xp_factor()])
+	check(
+		is_equal_approx(hero.combat_xp_factor(), mid),
+		"halfway down from there: x%.2f (x%.2f)" % [mid, hero.combat_xp_factor()],
+	)
 	var g2 := spawn("goblin", Vector2(game.player_village.center) + Vector2(1, 0), 1000.0)
 	xp0 = hero.xp
 	hero._strike(g2)
-	check(not g2.dead and is_equal_approx(hero.xp - xp0, per_hit * mid), "a hit while hurt: %.2f XP (+%.2f)" % [per_hit * mid, hero.xp - xp0])
+	check(
+		not g2.dead and is_equal_approx(hero.xp - xp0, per_hit * mid),
+		"a hit while hurt: %.2f XP (+%.2f)" % [per_hit * mid, hero.xp - xp0],
+	)
 	hero.hp = hero.max_hp() * 0.001
 	check(hero.combat_xp_factor() > top - 0.01 and hero.combat_xp_factor() <= top, "near death: about x%.1f" % top)
 	kill(g2)
@@ -172,9 +190,15 @@ func _test_move_trace() -> void:
 	f = null
 	DirAccess.remove_absolute(MOVE_TRACE)
 	check(a.uid > 0 and a.uid != b.uid, "two enemies get their own numbers (%d, %d)" % [a.uid, b.uid])
-	check(labels.has("Enemy/goblin#%d" % a.uid) and labels.has("Enemy/goblin#%d" % b.uid), "the trace names both by number (%s)" % str(labels.keys()))
+	check(
+		labels.has("Enemy/goblin#%d" % a.uid) and labels.has("Enemy/goblin#%d" % b.uid),
+		"the trace names both by number (%s)" % str(labels.keys()),
+	)
 	check(b_moves >= 3, "paths given off the map are all traced once it is back (%d move lines)" % b_moves)
-	check(not labels.keys().any(func(k: String) -> bool: return k.ends_with("#0")), "no enemy in the trace is #0 (%s)" % str(labels.keys()))
+	check(
+		not labels.keys().any(func(k: String) -> bool: return k.ends_with("#0")),
+		"no enemy in the trace is #0 (%s)" % str(labels.keys()),
+	)
 	kill(a)
 	kill(b)
 	await frames(2)
@@ -225,12 +249,41 @@ func road_out(steps: int) -> Vector2i:
 # --- config --------------------------------------------------------------------------------------
 
 func _test_config() -> void:
-	check(EnemyData.find(&"thief").speed > EnemyData.find(&"goblin").speed and EnemyData.find(&"thief").speed < EnemyData.find(&"rat").speed and EnemyData.find(&"thief").hp == EnemyData.find(&"goblin").hp and EnemyData.find(&"thief").damage == EnemyData.find(&"goblin").damage, "the thief: a goblin's strength, quicker (%.1f)" % EnemyData.find(&"thief").speed)
-	check(EnemyData.find(&"thief").gold_on_kill > 0 and EnemyData.find(&"thief").collect.gold > 0 and EnemyData.find(&"thief").collect.food == 0, "a thief pays a little gold at once and as a corpse, no food")
-	check(EnemyData.find(&"gargoyle").flying and is_equal_approx(EnemyData.find(&"gargoyle").speed, EnemyData.find(&"orc").speed) and EnemyData.find(&"gargoyle").gold_on_kill > 0 and EnemyData.find(&"gargoyle").collect.gold < EnemyData.find(&"gargoyle").collect.food, "the gargoyle flies, as slow as an orc; kill gold, a corpse mostly of food")
-	check(EnemyData.find(&"necromancer").speed < EnemyData.find(&"skeleton").speed and EnemyData.find(&"necromancer").speed > EnemyData.find(&"orc").speed and EnemyData.find(&"necromancer").damage == 0.0 and EnemyData.find(&"necromancer").hp == EnemyData.find(&"goblin").hp, "the necromancer: between skeleton and orc in speed, goblin HP, no attack")
-	check(EnemyData.find(&"necromancer").gold_on_kill >= 4 * EnemyData.find(&"goblin").gold_on_kill and EnemyData.find(&"necromancer").collect.gold == 0 and EnemyData.find(&"necromancer").collect.food == 0 and not EnemyData.find(&"necromancer").revivable, "much gold on kill; its corpse yields nothing and can't be raised")
-	check((EnemyData.find(&"witch") as WitchData).spell_range <= (BuildingData.find(&"watchtower") as TowerData).range_at(1), "a witch can't outrange a level 1 watchtower (%.1f vs %.1f)" % [(EnemyData.find(&"witch") as WitchData).spell_range, (BuildingData.find(&"watchtower") as TowerData).base_range])
+	var thief := EnemyData.find(&"thief")
+	var goblin := EnemyData.find(&"goblin")
+	var orc := EnemyData.find(&"orc")
+	var gargoyle := EnemyData.find(&"gargoyle")
+	var necro := EnemyData.find(&"necromancer")
+	check(
+		thief.speed > goblin.speed and thief.speed < EnemyData.find(&"rat").speed
+		and thief.hp == goblin.hp and thief.damage == goblin.damage,
+		"the thief: a goblin's strength, quicker (%.1f)" % thief.speed,
+	)
+	check(
+		thief.gold_on_kill > 0 and thief.collect.gold > 0 and thief.collect.food == 0,
+		"a thief pays a little gold at once and as a corpse, no food",
+	)
+	check(
+		gargoyle.flying and is_equal_approx(gargoyle.speed, orc.speed)
+		and gargoyle.gold_on_kill > 0 and gargoyle.collect.gold < gargoyle.collect.food,
+		"the gargoyle flies, as slow as an orc; kill gold, a corpse mostly of food",
+	)
+	check(
+		necro.speed < EnemyData.find(&"skeleton").speed and necro.speed > orc.speed
+		and necro.damage == 0.0 and necro.hp == goblin.hp,
+		"the necromancer: between skeleton and orc in speed, goblin HP, no attack",
+	)
+	check(
+		necro.gold_on_kill >= 4 * goblin.gold_on_kill
+		and necro.collect.gold == 0 and necro.collect.food == 0 and not necro.revivable,
+		"much gold on kill; its corpse yields nothing and can't be raised",
+	)
+	var witch_range := (EnemyData.find(&"witch") as WitchData).spell_range
+	var watchtower := BuildingData.find(&"watchtower") as TowerData
+	check(
+		witch_range <= watchtower.range_at(1),
+		"a witch can't outrange a level 1 watchtower (%.1f vs %.1f)" % [witch_range, watchtower.base_range],
+	)
 	var firsts := {}
 	for kind in ["thief", "gargoyle", "necromancer"]:
 		for n in range(1, 30):
@@ -242,9 +295,16 @@ func _test_config() -> void:
 		want[kind] = EnemyData.find(kind).wave_mix.from_wave
 	check(firsts == want, "they join from their waves (%s)" % str(firsts))
 	var late := Config.wave_composition(40)
-	check(late.has(Config.WAVE_FILLER) and late.has("necromancer") and late.has("skeleton"), "late waves still have some of everything (%s)" % str(late))
+	check(
+		late.has(Config.WAVE_FILLER) and late.has("necromancer") and late.has("skeleton"),
+		"late waves still have some of everything (%s)" % str(late),
+	)
 	for kind in ["thief", "gargoyle", "necromancer"]:
-		check(ResourceLoader.exists("res://art/unit_%s.svg" % kind) and ResourceLoader.exists("res://art/corpse_%s.svg" % kind), "%s art and corpse" % kind)
+		check(
+			ResourceLoader.exists("res://art/unit_%s.svg" % kind)
+			and ResourceLoader.exists("res://art/corpse_%s.svg" % kind),
+			"%s art and corpse" % kind,
+		)
 	check(ResourceLoader.exists("res://art/unit_gargoyle_flap.svg"), "the gargoyle has a second wing pose")
 	# A rider turns into its "rider" in place (Enemy.dismount): what decides how
 	# an enemy moves and gets in has to be the same for both.
@@ -258,7 +318,10 @@ func _test_config() -> void:
 		var differ := ["entry", "habitat", "legion", "flying", "hover"].filter(func(f: String) -> bool:
 			# A field that is gone (renamed) is null on both: that is no agreement.
 			return md.get(f) == null or md.get(f) != foot.get(f))
-		check(differ.is_empty(), "a %s and the %s it becomes get in, move and belong alike (differ in: %s)" % [id, md.rider, differ])
+		check(
+			differ.is_empty(),
+			"a %s and the %s it becomes get in, move and belong alike (differ in: %s)" % [id, md.rider, differ],
+		)
 	check(riders.has(&"goblin_raider") and riders.has(&"legion_cavalry"), "the rider kinds: %s" % str(riders))
 	# A kind that names another (arm, eggs, hatchling, rider, mount) names one that exists.
 	var named: Array[String] = []
@@ -293,26 +356,50 @@ func _test_thief() -> void:
 	var stole := await wait_until(func() -> bool: return tb.loot_gold > 0 or th.dead, 30.0)
 	var taken := 500 - int(v.economy.amount("gold"))
 	# max(randi(10, 20), 4 % of 500 = 20) = 20
-	check(stole and taken == 20 and tb.loot_gold == 20 and not th.dead and v.intact_huts().size() == huts, "at the gate a thief steals max(wave..2x wave, 4 %%) of the gold (%d) and burns no hut" % taken)
-	check(logs.any(func(l: String) -> bool: return "stole 20 gold" in l) and tb.sack != null and tb.sack.visible, "logged; it carries a sack of coins")
+	check(
+		stole and taken == 20 and tb.loot_gold == 20 and not th.dead and v.intact_huts().size() == huts,
+		"at the gate a thief steals max(wave..2x wave, 4 %%) of the gold (%d) and burns no hut" % taken,
+	)
+	check(
+		logs.any(func(l: String) -> bool: return "stole 20 gold" in l) and tb.sack != null and tb.sack.visible,
+		"logged; it carries a sack of coins",
+	)
 	await wait(1.0)
-	check(not th.dead and th.grid_pos.distance_to(start) < th.path[th.path_index - 1].distance_to(Vector2(v.gates[0])) + 50.0 and (th.behavior as ThiefBehavior).escaping, "it runs back the way it came")
+	check(
+		not th.dead
+		and th.grid_pos.distance_to(start) < th.path[th.path_index - 1].distance_to(Vector2(v.gates[0])) + 50.0
+		and (th.behavior as ThiefBehavior).escaping,
+		"it runs back the way it came",
+	)
 	# Killed on the way: its gold at once, the loot in its corpse; a gatherer brings it all home.
 	var gold0 := int(v.economy.amount("gold"))
 	th.take_damage(1e9, game.hero)
 	await frames(2)
 	var paid := int(v.economy.amount("gold")) - gold0
 	var c: Corpse = game.corpses.corpses.back() if not game.corpses.corpses.is_empty() else null
-	check(paid == EnemyData.find(&"thief").scaled_gold_on_kill() and c != null and c.kind == "thief" and c.extra_gold == 20, "killed: +%d gold at once; its corpse holds the 20 stolen" % paid)
+	check(
+		paid == EnemyData.find(&"thief").scaled_gold_on_kill()
+		and c != null and c.kind == "thief" and c.extra_gold == 20,
+		"killed: +%d gold at once; its corpse holds the 20 stolen" % paid,
+	)
 	var ga := ensure_role("gatherer")
 	var gold1 := int(v.economy.amount("gold"))
-	var home := await wait_until(func() -> bool: return int(v.economy.amount("gold")) >= gold1 + 20 + EnemyData.find(&"thief").scaled_collect().gold, 120.0)
-	check(ga != null and home, "a gatherer brings the corpse home: its value plus the stolen gold (+%d)" % (int(v.economy.amount("gold")) - gold1))
+	var gold_home := gold1 + 20 + EnemyData.find(&"thief").scaled_collect().gold
+	var home := await wait_until(func() -> bool: return int(v.economy.amount("gold")) >= gold_home, 120.0)
+	check(
+		ga != null and home,
+		"a gatherer brings the corpse home: its value plus the stolen gold (+%d)"
+		% (int(v.economy.amount("gold")) - gold1),
+	)
 	# One that gets away takes the gold with it.
 	v.economy.add("gold", 300 - v.economy.amount("gold"))
 	var th2 := spawn("thief", Vector2(road_out(3)), 1.0, true)
 	var away := await wait_until(when_gone(th2, func(x: Object) -> bool: return x.dead), 60.0)
-	check(away and int(v.economy.amount("gold")) < 300 and logs.any(func(l: String) -> bool: return "got away with" in l), "one that makes it back is gone with the gold")
+	check(
+		away and int(v.economy.amount("gold")) < 300
+		and logs.any(func(l: String) -> bool: return "got away with" in l),
+		"one that makes it back is gone with the gold",
+	)
 	await clear_enemies()
 	await _test_thief_repath()
 
@@ -335,8 +422,8 @@ func _test_unpaid_kills() -> void:
 	_check_unpaid_kill(thief, null, "nobody")
 	var dropped := game.world.map_objects.filter(func(o: MapObject) -> bool: return not objects.has(o))
 	check(
-			(game.corpses.corpses.back() as Corpse).extra_gold == 20 and dropped.size() == 1,
-			"its corpse holds the stolen gold, and its item lies in a sack (%d)" % dropped.size())
+		(game.corpses.corpses.back() as Corpse).extra_gold == 20 and dropped.size() == 1,
+		"its corpse holds the stolen gold, and its item lies in a sack (%d)" % dropped.size())
 	for o: MapObject in dropped:
 		game.world.remove_map_object(o)
 	# A ghoul slain by holy light is still laid to rest, and counted.
@@ -344,9 +431,9 @@ func _test_unpaid_kills() -> void:
 	var gold0 := v.economy.amount("gold")
 	spawn("ghoul", at).take_damage(1e9, null, Damage.Category.HOLY)
 	check(
-			(game.corpses.corpses.back() as Corpse).at_rest and v.economy.amount("gold") == gold0
-			and game.stats.value(v.id, "ghoul.laid_to_rest") == rest0 + 1.0,
-			"a ghoul nobody killed with holy light pays nobody, but is laid to rest and counted")
+		(game.corpses.corpses.back() as Corpse).at_rest and v.economy.amount("gold") == gold0
+		and game.stats.value(v.id, "ghoul.laid_to_rest") == rest0 + 1.0,
+		"a ghoul nobody killed with holy light pays nobody, but is laid to rest and counted")
 	# A mount: its animal's corpse, but no gold.
 	var raider := spawn("goblin_raider", at)
 	var animal := raider.mount.animal
@@ -356,12 +443,12 @@ func _test_unpaid_kills() -> void:
 	raider.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	var falls := logs.slice(n_logs).filter(func(l: String) -> bool: return " falls (by something" in l)
 	check(
-			not raider.dead and not raider.is_mounted() and v.economy.amount("gold") == gold0,
-			"a mount nobody killed pays nobody (%s)" % [v.economy.amount("gold") - gold0])
+		not raider.dead and not raider.is_mounted() and v.economy.amount("gold") == gold0,
+		"a mount nobody killed pays nobody (%s)" % [v.economy.amount("gold") - gold0])
 	check(
-			game.corpses.count() == n_corpses + 1 and (game.corpses.corpses.back() as Corpse).kind == animal
-			and falls.size() == 1 and "gold" not in falls[0],
-			"it leaves its corpse, and its log line names no gold (%s)" % str(falls))
+		game.corpses.count() == n_corpses + 1 and (game.corpses.corpses.back() as Corpse).kind == animal
+		and falls.size() == 1 and "gold" not in falls[0],
+		"it leaves its corpse, and its log line names no gold (%s)" % str(falls))
 	await clear_enemies()
 	await clear_corpses()
 
@@ -378,15 +465,15 @@ func _check_unpaid_kill(e: Enemy, killer: Node, who: String) -> void:
 	var n_logs := logs.size()
 	var feedback := _kill_feedback(e, killer)
 	check(
-			e.dead and v.economy.amount("gold") == gold0
-			and not feedback.has("gold text") and not feedback.has("coin"),
-			"a %s killed by %s pays nobody: no gold, no gold text, no coin (%s)" % [e.kind, who, str(feedback)])
+		e.dead and v.economy.amount("gold") == gold0
+		and not feedback.has("gold text") and not feedback.has("coin"),
+		"a %s killed by %s pays nobody: no gold, no gold text, no coin (%s)" % [e.kind, who, str(feedback)])
 	var killed := logs.slice(n_logs).filter(func(l: String) -> bool: return l.begins_with("killed %s" % e.label()))
 	check(killed.size() == 1 and "gold" not in killed[0], "its log line names no gold (%s)" % str(killed))
 	check(
-			game.corpses.count() == n_corpses + 1 and game.waves.enemies_left() == left0 - 1
-			and game.stats.value(v.id, "kills") == kills0 + 1.0,
-			"it leaves its corpse, the wave has one enemy less, and it counts as a kill")
+		game.corpses.count() == n_corpses + 1 and game.waves.enemies_left() == left0 - 1
+		and game.stats.value(v.id, "kills") == kills0 + 1.0,
+		"it leaves its corpse, the wave has one enemy less, and it counts as a kill")
 
 
 ## Chasing a trade caravan, a thief finds its way to it again every
@@ -409,8 +496,11 @@ func _test_thief_repath() -> void:
 			repaths += 1
 	var every := (th.data() as ThiefData).rob_repath_every
 	var expected := ceili(span / every)
-	check(repaths >= expected - 1 and repaths <= expected + 1 and tb.prey == tc and not tb.escaping,
-		"a thief after a caravan finds its way to it again every %.1f s: %d times in %.1f s (expected about %d)" % [every, repaths, span, expected])
+	check(
+		repaths >= expected - 1 and repaths <= expected + 1 and tb.prey == tc and not tb.escaping,
+		"a thief after a caravan finds its way to it again every %.1f s: %d times in %.1f s (expected about %d)"
+		% [every, repaths, span, expected],
+	)
 	tc.free()
 	kill(th)
 	await clear_corpses()
@@ -428,7 +518,10 @@ func _test_gargoyle() -> void:
 				slow = Vector2i(x, y)
 	var gob := spawn("goblin", Vector2(slow))
 	var ga := spawn("gargoyle", Vector2(slow))
-	check(slow != Vector2i(-1, -1) and gob.walk_factor() < 1.0 and ga.walk_factor() == 1.0 and ga.flies(), "swamps and fords slow a goblin (x%.1f), not a gargoyle" % gob.walk_factor())
+	check(
+		slow != Vector2i(-1, -1) and gob.walk_factor() < 1.0 and ga.walk_factor() == 1.0 and ga.flies(),
+		"swamps and fords slow a goblin (x%.1f), not a gargoyle" % gob.walk_factor(),
+	)
 	# It looks like it flies: wings beat, it bobs, its shadow stays below.
 	var arts := {}
 	var offs := {}
@@ -436,7 +529,10 @@ func _test_gargoyle() -> void:
 		await get_tree().process_frame
 		arts[ga.sprite.texture] = true
 		offs[snappedf(ga.sprite.offset.y, 0.5)] = true
-	check(arts.size() == 2 and offs.size() > 3 and _shadow_shown(ga, true), "it flaps its wings (2 poses), bobs up and down, and casts a shadow")
+	check(
+		arts.size() == 2 and offs.size() > 3 and _shadow_shown(ga, true),
+		"it flaps its wings (2 poses), bobs up and down, and casts a shadow",
+	)
 	await clear_enemies()
 	# Ground melee can't go for it; ranged can.
 	var near := Vector2(road_out(2))
@@ -456,11 +552,16 @@ func _test_gargoyle() -> void:
 	fire.setup(game, Vector2i(near.round()), Vector2i(near.round()) + Vector2i(1, 0), 50.0, 5.0, "fire")
 	game.world.objects.add_child(fire)
 	fire._pick_target()
-	check(earth_t == null and fire.target == g2, "an earth elemental can't go for it; a fire elemental (a flyer too) can")
+	check(
+		earth_t == null and fire.target == g2,
+		"an earth elemental can't go for it; a fire elemental (a flyer too) can",
+	)
 	el.crumble()
 	fire.crumble()
 	await frames(2)
-	var tw: Tower = game.world.towers().filter(func(t: Tower) -> bool: return Vector2(t.tile).distance_to(near) <= t.range_tiles())[0] if game.world.towers().any(func(t: Tower) -> bool: return Vector2(t.tile).distance_to(near) <= t.range_tiles()) else null
+	var in_reach := game.world.towers().filter(func(t: Tower) -> bool:
+		return Vector2(t.tile).distance_to(near) <= t.range_tiles())
+	var tw: Tower = in_reach[0] if not in_reach.is_empty() else null
 	var ar := game.army.recruit("archer")
 	if tw:
 		game.army.station(ar, tw)
@@ -477,7 +578,10 @@ func _test_gargoyle() -> void:
 	hero.at_home = false
 	var hp3 := g3.hp
 	var hit_back := await wait_until(func() -> bool: return g3.hp < hp3, 20.0)
-	check(hit_back and hero.target != g3 and hero.hp < 5000.0, "hit by a gargoyle, the hero strikes back (it loses %.0f HP), though she never goes for it" % (hp3 - g3.hp))
+	check(
+		hit_back and hero.target != g3 and hero.hp < 5000.0,
+		"hit by a gargoyle, the hero strikes back (it loses %.0f HP), though she never goes for it" % (hp3 - g3.hp),
+	)
 	hero.set_mode(Hero.Mode.REST)
 	_bench_hero(true)
 	await clear_enemies()
@@ -485,7 +589,10 @@ func _test_gargoyle() -> void:
 	var spot := Vector2i(-1, -1)
 	for y in range(v.center.y - 12, v.center.y + 12):
 		for x in range(v.center.x - 12, v.center.x + 12):
-			if spot == Vector2i(-1, -1) and game.construction.placement_error("barracks", Vector2i(x, y)) == "" and Vector2(x, y).distance_to(Vector2(v.center)) > 6:
+			if (
+					spot == Vector2i(-1, -1) and game.construction.placement_error("barracks", Vector2i(x, y)) == ""
+					and Vector2(x, y).distance_to(Vector2(v.center)) > 6
+			):
 				spot = Vector2i(x, y)
 	game.economy.add("materials", 300)
 	game.economy.add("gold", 300)
@@ -507,6 +614,7 @@ func _test_gargoyle() -> void:
 # --- necromancer --------------------------------------------------------------------------------------------
 
 func _test_necromancer() -> void:
+	var necro := EnemyData.find(&"necromancer") as NecromancerData
 	var v := game.player_village
 	await clear_enemies()
 	await clear_corpses()
@@ -516,8 +624,11 @@ func _test_necromancer() -> void:
 	var nec := spawn("necromancer", at)
 	var nb := nec.behavior as NecromancerBehavior
 	var started := await wait_until(func() -> bool: return nb.corpse == c, 5.0)
-	check(started and nb.channel_to == c.grid_pos and c.raising_by == nec, "a necromancer stops at a corpse and channels on it (the green beam)")
-	await wait((EnemyData.find(&"necromancer") as NecromancerData).cast_time * 0.6)
+	check(
+		started and nb.channel_to == c.grid_pos and c.raising_by == nec,
+		"a necromancer stops at a corpse and channels on it (the green beam)",
+	)
+	await wait(necro.cast_time * 0.6)
 	check(game.corpses.corpses.has(c), "slowly: nothing rises before its cast time is up")
 	var risen := await wait_until(when_gone(c, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), 10.0)
 	var raised: Array = get_tree().get_nodes_in_group(Groups.ENEMIES).filter(func(e: Enemy) -> bool:
@@ -527,18 +638,28 @@ func _test_necromancer() -> void:
 	if g == null:
 		return
 	var full: float = EnemyData.find(&"goblin").scaled_hp() * 2.0
-	check(is_equal_approx(g.max_hp, full * 0.5) and g.modulate.g > g.modulate.r, "with half the HP of the original (%.0f of %.0f), pale and green" % [g.max_hp, full])
-	check(raise_levels.size() == 1 and raise_levels[0] == EventLog.Level.INFO and logs.any(func(l: String) -> bool: return "A necromancer raised a dead goblin" in l), "the first raise is logged (Info)")
+	check(
+		is_equal_approx(g.max_hp, full * 0.5) and g.modulate.g > g.modulate.r,
+		"with half the HP of the original (%.0f of %.0f), pale and green" % [g.max_hp, full],
+	)
+	check(
+		raise_levels.size() == 1 and raise_levels[0] == EventLog.Level.INFO
+		and logs.any(func(l: String) -> bool: return "A necromancer raised a dead goblin" in l),
+		"the first raise is logged (Info)",
+	)
 	check(nb.channel_to == Vector2.INF and nb.corpse == null, "the necromancer walks on")
 	# Right after a raise it won't start the next spell for a while.
 	var c3 := game.corpses.spawn("orc", game.waves.wave, nec.grid_pos + Vector2(-1.0, 0.5))
-	var soon := await wait_until(func() -> bool: return nb.corpse == c3, (EnemyData.find(&"necromancer") as NecromancerData).cast_time * 0.5)
+	var soon := await wait_until(func() -> bool: return nb.corpse == c3, necro.cast_time * 0.5)
 	check(not soon, "after a raise it walks on for a while before the next spell")
 	# Its HP drains away; decayed it pays nothing and leaves no corpse.
 	var h1 := g.hp
 	await wait(2.0)
 	var rate := (h1 - g.hp) / 2.0
-	check(rate > 0.0 and absf(rate - g.max_hp / (EnemyData.find(&"necromancer") as NecromancerData).raise_decay) < g.max_hp * 0.05, "its HP drains to 0 over %.0f s (%.2f HP/s)" % [(EnemyData.find(&"necromancer") as NecromancerData).raise_decay, rate])
+	check(
+		rate > 0.0 and absf(rate - g.max_hp / necro.raise_decay) < g.max_hp * 0.05,
+		"its HP drains to 0 over %.0f s (%.2f HP/s)" % [necro.raise_decay, rate],
+	)
 	var gold0 := int(v.economy.amount("gold"))
 	g.speed = 0.0
 	var seen := {}
@@ -551,7 +672,10 @@ func _test_necromancer() -> void:
 	for x in game.corpses.corpses:
 		if x.kind == "goblin":
 			c2 = x
-	check(decayed and seen.get("decayed", false) and int(v.economy.amount("gold")) == gold0 and c2 == null, "decayed: no gold and no corpse")
+	check(
+		decayed and seen.get("decayed", false) and int(v.economy.amount("gold")) == gold0 and c2 == null,
+		"decayed: no gold and no corpse",
+	)
 	# The second raise (the orc, after the cooldown): logged at Debug only; killed, half the gold.
 	var again := await wait_until(func() -> bool: return raise_levels.size() >= 2, 30.0)
 	check(again and raise_levels[1] == EventLog.Level.DEBUG, "the next raise is logged at Debug only")
@@ -559,7 +683,8 @@ func _test_necromancer() -> void:
 	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if e.is_raised() and e.kind == "orc" and not e.dead:
 			orc = e
-	if orc == null:  # (it may have drained away already: raise a fresh one)
+	# It may have drained away already: raise a fresh one
+	if orc == null:
 		var c5 := game.corpses.spawn("orc", game.waves.wave, nec.grid_pos + Vector2(0.5, 1.0))
 		nb._cool = 0.0
 		await require_until(when_gone(c5, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), 20.0)
@@ -571,7 +696,10 @@ func _test_necromancer() -> void:
 		orc.take_damage(1e9, game.hero)
 		await frames(2)
 		var got := int(v.economy.amount("gold")) - gold1
-		check(got == floori(EnemyData.find(&"orc").scaled_gold_on_kill() * 0.5), "a raised orc killed pays half an orc's gold, rounded down (%d)" % got)
+		check(
+			got == floori(EnemyData.find(&"orc").scaled_gold_on_kill() * 0.5),
+			"a raised orc killed pays half an orc's gold, rounded down (%d)" % got,
+		)
 		check(not game.corpses.corpses.any(func(x: Corpse) -> bool: return x.kind == "orc"), "and leaves no corpse")
 	# Never its own kind, nor corpses already claimed; a lost corpse ends the spell.
 	await clear_corpses()
@@ -587,7 +715,11 @@ func _test_necromancer() -> void:
 	for blocked in ["claimed", "raised by another", "not revivable"]:
 		await clear_corpses()
 		await wait(0.3)
-		var near := game.corpses.spawn("goblin" if blocked != "not revivable" else "necromancer", game.waves.wave, nec.grid_pos + Vector2(0.5, 0.0))
+		var near := game.corpses.spawn(
+			"goblin" if blocked != "not revivable" else "necromancer",
+			game.waves.wave,
+			nec.grid_pos + Vector2(0.5, 0.0),
+		)
 		var far := game.corpses.spawn("orc", game.waves.wave, nec.grid_pos + Vector2(0.0, minf(2.0, reach * 0.8)))
 		if blocked == "claimed":
 			near.claimed_by = game.hero
@@ -595,7 +727,11 @@ func _test_necromancer() -> void:
 			near.raising_by = other_nec
 		nb._cool = 0.0
 		var took_far := await wait_until(func() -> bool: return nb.corpse == far, 5.0)
-		check(took_far and nb.corpse != near and near.grid_pos.distance_to(nec.grid_pos) < far.grid_pos.distance_to(nec.grid_pos), "a nearer corpse it may not raise (%s) is passed over: it raises the farther one" % blocked)
+		check(
+			took_far and nb.corpse != near
+			and near.grid_pos.distance_to(nec.grid_pos) < far.grid_pos.distance_to(nec.grid_pos),
+			"a nearer corpse it may not raise (%s) is passed over: it raises the farther one" % blocked,
+		)
 	kill(other_nec)
 	await clear_corpses()
 	# A spell on a vanished corpse is lost, with its cool-down.
@@ -606,13 +742,13 @@ func _test_necromancer() -> void:
 	game.corpses.remove(c4)
 	await wait(1.0)
 	check(
-			nb.corpse == null and nb.channel_to == Vector2.INF
-			and not get_tree().get_nodes_in_group(Groups.ENEMIES).any(
-					func(e: Enemy) -> bool: return e.is_raised() and not e.dead),
-			"the corpse gone mid-spell: the cast is lost")
+		nb.corpse == null and nb.channel_to == Vector2.INF
+		and not get_tree().get_nodes_in_group(Groups.ENEMIES).any(
+			func(e: Enemy) -> bool: return e.is_raised() and not e.dead),
+		"the corpse gone mid-spell: the cast is lost")
 	# One of our fighters near: it stands and waits for its next raise.
 	await clear_corpses()
-	nec.speed = EnemyData.find(&"necromancer").speed
+	nec.speed = necro.speed
 	var road := game.world.pathing.nearest_road(Vector2i(nec.grid_pos.round()))
 	var route := game.world.pathing.enemy_route(road, RandomNumberGenerator.new(), -1)
 	var pts := PackedVector2Array([nec.grid_pos])
@@ -623,14 +759,18 @@ func _test_necromancer() -> void:
 	# Benched: she stands there, it doesn't fight.
 	hero.add_to_group(Groups.MELEE_DEFENDERS)
 	hero.set_grid_pos(nec.grid_pos + Vector2(1.5, 0.0))
-	await wait(0.4)  # (it looks for fighters every 0.3 s: until then it may take a step)
+	# It looks for fighters every 0.3 s: until then it may take a step
+	await wait(0.4)
 	var p0 := nec.grid_pos
 	await wait(1.6)
 	var held := nec.grid_pos.distance_to(p0) < 0.05
 	hero.set_grid_pos(Vector2(v.center))
 	hero.remove_from_group(Groups.MELEE_DEFENDERS)
 	await wait(2.0)
-	check(held and nec.grid_pos.distance_to(p0) > 0.5, "a fighter of ours near: the necromancer stands and waits; gone: it walks on")
+	check(
+		held and nec.grid_pos.distance_to(p0) > 0.5,
+		"a fighter of ours near: the necromancer stands and waits; gone: it walks on",
+	)
 	# A post whose unit can't hurt it (a Healing Mage, a High Priest) doesn't hold it; an archer's does.
 	var tw: Tower = game.world.towers()[0]
 	var back := nec.grid_pos
@@ -651,14 +791,22 @@ func _test_necromancer() -> void:
 		so.free()
 		held_by[kind] = [on_tower, outside]
 	nec.set_grid_pos(back)
-	check(none_near and str(held_by["healing_mage"]) == "[false, false]" and str(held_by["high_priest"]) == "[false, false]",
-		"a Healing Mage or a High Priest (on a tower or out) doesn't hold a necromancer: they can't hurt it (%s)" % str(held_by))
+	check(
+		none_near and str(held_by["healing_mage"]) == "[false, false]"
+		and str(held_by["high_priest"]) == "[false, false]",
+		"a Healing Mage or a High Priest (on a tower or out) doesn't hold a necromancer: they can't hurt it (%s)"
+		% str(held_by),
+	)
 	check(str(held_by["archer"]) == "[true, true]", "an archer (on a tower or out) does")
 	# Killed, it pays a lot; its corpse is worth nothing.
 	var gold2 := int(v.economy.amount("gold"))
 	nec.take_damage(1e9, game.hero)
 	await frames(2)
-	check(int(v.economy.amount("gold")) - gold2 == EnemyData.find(&"necromancer").scaled_gold_on_kill() and game.corpses.corpses.any(func(x: Corpse) -> bool: return x.kind == "necromancer"), "killed: +%d gold; it leaves a corpse" % (int(v.economy.amount("gold")) - gold2))
+	check(
+		int(v.economy.amount("gold")) - gold2 == necro.scaled_gold_on_kill()
+		and game.corpses.corpses.any(func(x: Corpse) -> bool: return x.kind == "necromancer"),
+		"killed: +%d gold; it leaves a corpse" % (int(v.economy.amount("gold")) - gold2),
+	)
 	# A debug necromancer (Waves.spawn_at) counts for no wave, nor do the dead it raises.
 	await clear_enemies()
 	await clear_corpses()
@@ -671,7 +819,11 @@ func _test_necromancer() -> void:
 	var on_end := func(n: int) -> void: ends.append(n)
 	w.wave_finished.connect(on_end)
 	var dg := w.raise_corpse(dc, dn)
-	check(dg != null and w.enemies_left() == alive0 and not w.in_progress(), "a debug necromancer's raised dead don't count for the wave either (left %d, was %d)" % [w.enemies_left(), alive0])
+	check(
+		dg != null and w.enemies_left() == alive0 and not w.in_progress(),
+		"a debug necromancer's raised dead don't count for the wave either (left %d, was %d)"
+		% [w.enemies_left(), alive0],
+	)
 	kill(dg, game.hero)
 	kill(dn, game.hero)
 	await frames(2)
@@ -686,8 +838,10 @@ func _sacks_to_fetch(v: Village) -> int:
 	var n := 0
 	for o in game.world.map_objects:
 		var s := o as Treasure
-		if s != null and s.data.get("sack", false) and s.lootable() and s.is_found_by(v) and not s.reward().has("item") \
-				and not s.reward().has("salvage") and ItemDrops.room_for(v, s.reward()):
+		if (
+				s != null and s.data.get("sack", false) and s.lootable() and s.is_found_by(v)
+				and not s.reward().has("item") and not s.reward().has("salvage") and ItemDrops.room_for(v, s.reward())
+		):
 			n += 1
 	return n
 
@@ -700,17 +854,27 @@ func _test_fog_corpses() -> void:
 	var t := road_out(5)
 	var explorers := game.population.civilians.filter(func(c: Civilian) -> bool: return c.role == "explorer")
 	for ex in explorers:
-		ex.set_process(false)  # (they would go and explore it)
+		# They would go and explore it
+		ex.set_process(false)
 	# Items dropped by the kills above go first (a gatherer fetches dropped loot before
 	# corpses), each a long walk out and back: they're all home before the timed part.
-	var fetched := await wait_until(func() -> bool: return _sacks_to_fetch(v) == 0 and is_instance_valid(ga) and ga.at_home, 240.0)
+	var fetched := await wait_until(
+		func() -> bool: return _sacks_to_fetch(v) == 0 and is_instance_valid(ga) and ga.at_home,
+		240.0,
+	)
 	check(fetched, "(the items dropped earlier are fetched first: %d left)" % _sacks_to_fetch(v))
 	var hidden := game.corpses.spawn("goblin", game.waves.wave, Vector2(t))
 	game.fog.explored_of[v.id][game.map.index(t)] = 0
 	await wait(8.0)
-	check(game.corpses.corpses.has(hidden) and hidden.claimed_by == null, "a corpse in the fog (unexplored land) isn't gathered")
+	check(
+		game.corpses.corpses.has(hidden) and hidden.claimed_by == null,
+		"a corpse in the fog (unexplored land) isn't gathered",
+	)
 	game.fog.explored_of[v.id][game.map.index(t)] = 1
-	var taken := await wait_until(when_gone(hidden, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), 60.0)
+	var taken := await wait_until(
+		when_gone(hidden, func(x: Object) -> bool: return not game.corpses.corpses.has(x)),
+		60.0,
+	)
 	check(ga != null and taken, "once that land is explored, a gatherer fetches it")
 	for ex in explorers:
 		ex.set_process(true)
@@ -719,17 +883,32 @@ func _test_fog_corpses() -> void:
 # --- vampire and damage categories ------------------------------------------------------------------
 
 func _test_vampire() -> void:
+	var vampire := EnemyData.find(&"vampire") as VampireData
+	var goblin := EnemyData.find(&"goblin")
 	var v := game.player_village
 	await clear_enemies()
 	await clear_corpses()
-	check(AttackData.ids().all(func(id: StringName) -> bool: return Damage.Category.values().has(AttackData.find(id).category)) and EnemyData.find(&"witch").attack_category == Damage.Category.MAGICAL, "every attack has a damage category (the witch's is magical)")
+	var has_category := func(id: StringName) -> bool:
+		return Damage.Category.values().has(AttackData.find(id).category)
+	check(
+		AttackData.ids().all(has_category)
+		and EnemyData.find(&"witch").attack_category == Damage.Category.MAGICAL,
+		"every attack has a damage category (the witch's is magical)",
+	)
 	var first := -1
 	for n in range(1, 30):
 		if first < 0 and Config.wave_composition(n).has("vampire"):
 			first = n
-	check(first == EnemyData.find(&"vampire").wave_mix.from_wave and first == 13, "vampires join from wave 13")
-	check(EnemyData.find(&"vampire").hp == 2.0 * EnemyData.find(&"goblin").hp and EnemyData.find(&"vampire").speed < EnemyData.find(&"goblin").speed and EnemyData.find(&"vampire").damage / EnemyData.find(&"vampire").attack_cooldown == EnemyData.find(&"goblin").damage / EnemyData.find(&"goblin").attack_cooldown, "a vampire: twice a goblin's HP, slower, a goblin's blows")
-	check(EnemyData.find(&"vampire").gold_on_kill == 6 and EnemyData.find(&"vampire").collect.gold == 8 and EnemyData.find(&"vampire").collect.food == 0, "loot: 6 gold, a corpse of 8 gold, no food")
+	check(first == vampire.wave_mix.from_wave and first == 13, "vampires join from wave 13")
+	check(
+		vampire.hp == 2.0 * goblin.hp and vampire.speed < goblin.speed
+		and vampire.damage / vampire.attack_cooldown == goblin.damage / goblin.attack_cooldown,
+		"a vampire: twice a goblin's HP, slower, a goblin's blows",
+	)
+	check(
+		vampire.gold_on_kill == 6 and vampire.collect.gold == 8 and vampire.collect.food == 0,
+		"loot: 6 gold, a corpse of 8 gold, no food",
+	)
 	# Magic hurts it less: a fireball (and its splash) 0.67 x, an arrow in full.
 	var at := Vector2(road_out(7))
 	var vp := spawn("vampire", at, 10.0)
@@ -743,7 +922,10 @@ func _test_vampire() -> void:
 	h0 = vp.hp
 	Combat.hit(game, ar, vp, 10.0, null, vp.hit_point())
 	var arrow := h0 - vp.hp
-	check(is_equal_approx(magic, 6.7) and is_equal_approx(arrow, 10.0), "magic does 0.67 x to a vampire (%.1f of 10), an arrow all of it (%.1f)" % [magic, arrow])
+	check(
+		is_equal_approx(magic, 6.7) and is_equal_approx(arrow, 10.0),
+		"magic does 0.67 x to a vampire (%.1f of 10), an arrow all of it (%.1f)" % [magic, arrow],
+	)
 	var gob := spawn("goblin", at + Vector2(0.5, 0.0), 10.0)
 	h0 = gob.hp
 	Combat.hit(game, fm, gob, 10.0, null, gob.hit_point())
@@ -751,24 +933,40 @@ func _test_vampire() -> void:
 	gob.take_damage(1e9)
 	# Never killed in one blow: a deadly hit leaves it a bat with a third of its HP.
 	vp.take_damage(1e9, null, Damage.Category.PROJECTILE)
-	check(not vp.dead and is_equal_approx(vp.hp, vp.max_hp * (EnemyData.find(&"vampire") as VampireData).bat_below) and _is_bat(vp), "a deadly blow at full HP: it keeps %d %% of its HP and becomes a bat" % roundi((EnemyData.find(&"vampire") as VampireData).bat_below * 100))
+	check(
+		not vp.dead and is_equal_approx(vp.hp, vp.max_hp * vampire.bat_below) and _is_bat(vp),
+		"a deadly blow at full HP: it keeps %d %% of its HP and becomes a bat"
+		% roundi(vampire.bat_below * 100),
+	)
 	vp.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	check(vp.dead, "only once: the next deadly blow kills it")
 	# A slowed vampire that turns into a bat, or lands, is no longer slowed, nor tinted by the frost.
 	var sv := spawn("vampire", at + Vector2(0.0, -0.6), 10.0)
-	sv.set_walk_speed(EnemyData.find(&"vampire").speed)
+	sv.set_walk_speed(vampire.speed)
 	sv.slow(0.5, 100.0)
 	check(sv.is_slowed() and sv.sprite.self_modulate != Color.WHITE, "a frozen vampire is slowed and blue")
 	sv.take_damage(1e9, null, Damage.Category.PROJECTILE)
-	check(_is_bat(sv) and not sv.is_slowed() and sv.sprite.self_modulate == Color.WHITE and is_equal_approx(sv.speed, (EnemyData.find(&"vampire") as VampireData).bat_speed), "turning into a bat it shakes off the frost: no slow, no tint, at bat speed")
+	check(
+		_is_bat(sv) and not sv.is_slowed() and sv.sprite.self_modulate == Color.WHITE
+		and is_equal_approx(sv.speed, vampire.bat_speed),
+		"turning into a bat it shakes off the frost: no slow, no tint, at bat speed",
+	)
 	sv.slow(0.5, 100.0)
 	(sv.behavior as VampireBehavior)._land(sv)
-	check(not sv.is_slowed() and sv.sprite.self_modulate == Color.WHITE and is_equal_approx(sv.speed, EnemyData.find(&"vampire").speed), "frozen again in the air, landing shakes it off: no slow, no tint, its walking speed")
+	check(
+		not sv.is_slowed() and sv.sprite.self_modulate == Color.WHITE
+		and is_equal_approx(sv.speed, vampire.speed),
+		"frozen again in the air, landing shakes it off: no slow, no tint, its walking speed",
+	)
 	kill(sv)
 	var rv := spawn("vampire", at + Vector2(0.0, 0.6), 10.0)
 	rv.make_raised(EnemyData.find(&"necromancer") as NecromancerData, 0.5, 1000.0)
 	rv.take_damage(1e9, null, Damage.Category.PROJECTILE)
-	check(not rv.dead and absf(rv.hp - rv.max_hp * (EnemyData.find(&"vampire") as VampireData).bat_below) < 0.5 and rv.max_hp < EnemyData.find(&"vampire").hp * 10.0, "a raised vampire too, at a third of its (halved) max HP")
+	check(
+		not rv.dead and absf(rv.hp - rv.max_hp * vampire.bat_below) < 0.5
+		and rv.max_hp < vampire.hp * 10.0,
+		"a raised vampire too, at a third of its (halved) max HP",
+	)
 	kill(rv)
 	await frames(2)
 	await clear_corpses()
@@ -777,7 +975,8 @@ func _test_vampire() -> void:
 	vic.set_process(false)
 	vic.at_home = false
 	vic.visible = true
-	var spot := Vector2(road_out(28))  # (far out: as a bat it flies 18 tiles along the road)
+	# Far out: as a bat it flies 18 tiles along the road
+	var spot := Vector2(road_out(28))
 	vic.set_grid_pos(spot)
 	vic.hp = 2.0
 	var va := spawn("vampire", spot + Vector2(0.6, 0.0), 1.0, true)
@@ -785,7 +984,10 @@ func _test_vampire() -> void:
 	va.hp = 30.0
 	var bit := await wait_until(when_gone(vic, func(x: Object) -> bool: return x.dead), 10.0)
 	await frames(1)
-	check(bit and is_equal_approx(va.hp, 30.0 + 2.0 * 0.67), "it heals 67 %% of the HP really taken (2 of a 4 blow: +%.2f)" % (va.hp - 30.0))
+	check(
+		bit and is_equal_approx(va.hp, 30.0 + 2.0 * 0.67),
+		"it heals 67 %% of the HP really taken (2 of a 4 blow: +%.2f)" % (va.hp - 30.0),
+	)
 	# Never above its max.
 	var hero := game.hero
 	hero.add_to_group(Groups.MELEE_DEFENDERS)
@@ -796,26 +998,43 @@ func _test_vampire() -> void:
 	await require_until(func() -> bool: return hero.hp < 4990.0, 10.0)
 	check(is_equal_approx(va.hp, va.max_hp), "and never above its max HP")
 	# Below a third of its HP, once, a bat for 10 s: it flies and doesn't bite.
-	# (Its road leads out and back, so the bat's flight never reaches a gate.)
+	# Its road leads out and back, so the bat's flight never reaches a gate.
 	var vb := va.behavior as VampireBehavior
 	var loop := PackedVector2Array([va.grid_pos])
-	for k in 40:  # (back and forth, 40 tiles: longer than the bat's 18)
+	# Back and forth, 40 tiles: longer than the bat's 18
+	for k in 40:
 		loop.append(va.grid_pos + Vector2(1.0 if k % 2 == 0 else 0.0, 0.0))
 	va.follow(loop)
 	va.hp = va.max_hp * 0.2
 	await frames(3)
 	var hhp := hero.hp
-	check(_is_bat(va) and va.flies() and is_equal_approx(va.speed, (EnemyData.find(&"vampire") as VampireData).bat_speed) and is_equal_approx(va.hp, va.max_hp * (EnemyData.find(&"vampire") as VampireData).bat_below), "below a third of its HP it turns into a bat (back at a third): it flies, and fast")
+	check(
+		_is_bat(va) and va.flies() and is_equal_approx(va.speed, vampire.bat_speed)
+		and is_equal_approx(va.hp, va.max_hp * vampire.bat_below),
+		"below a third of its HP it turns into a bat (back at a third): it flies, and fast",
+	)
 	await wait(0.6)
 	var arts := {}
 	for k in 30:
 		await get_tree().process_frame
 		arts[va.sprite.texture] = true
-	check(arts.has(Art.tex("unit_vampire_bat")) and arts.has(Art.tex("unit_vampire_bat_flap")) and _shadow_shown(va, false), "it beats its bat wings over its shadow")
-	check(is_equal_approx(hero.hp, hhp) and game.hero._pick_enemy() == null, "a bat doesn't bite, and the hero can't go for it")
-	var landed := await wait_until(func() -> bool: return not _is_bat(va), (EnemyData.find(&"vampire") as VampireData).bat_time + 3.0)
+	check(
+		arts.has(Art.tex("unit_vampire_bat"))
+		and arts.has(Art.tex("unit_vampire_bat_flap")) and _shadow_shown(va, false),
+		"it beats its bat wings over its shadow",
+	)
+	check(
+		is_equal_approx(hero.hp, hhp) and game.hero._pick_enemy() == null,
+		"a bat doesn't bite, and the hero can't go for it",
+	)
+	var landed := await wait_until(func() -> bool: return not _is_bat(va), vampire.bat_time + 3.0)
 	await wait(1.0)
-	check(landed and vb.bat_used and not _is_bat(va) and va.sprite.texture == Art.tex("unit_vampire") and is_equal_approx(va.speed, 0.0), "after %.0f s it lands as a vampire again, at its old speed" % (EnemyData.find(&"vampire") as VampireData).bat_time)
+	check(
+		landed and vb.bat_used and not _is_bat(va)
+		and va.sprite.texture == Art.tex("unit_vampire") and is_equal_approx(va.speed, 0.0),
+		"after %.0f s it lands as a vampire again, at its old speed"
+		% vampire.bat_time,
+	)
 	check(not _is_bat(va), "only once: still low on HP, it stays on its feet")
 	hero.remove_from_group(Groups.MELEE_DEFENDERS)
 	hero.set_grid_pos(Vector2(v.center))
@@ -836,16 +1055,26 @@ func _test_vampire() -> void:
 	var nb2 := near.behavior as VampireBehavior
 	var turned := await wait_until(func() -> bool: return nb2.fled, 10.0)
 	var gate_hp := near.hp
-	check(turned and _is_bat(near) and is_equal_approx(gate_hp, near.max_hp * ((EnemyData.find(&"vampire") as VampireData).bat_below + (EnemyData.find(&"vampire") as VampireData).bat_gate_heal)) and v.intact_huts().size() == huts and game.population.count() == people, "a bat at a gate gains a third of its HP back (%.0f of %.0f), burns nothing and kills nobody" % [gate_hp, near.max_hp])
+	check(
+		turned and _is_bat(near)
+		and is_equal_approx(gate_hp, near.max_hp * (vampire.bat_below + vampire.bat_gate_heal))
+		and v.intact_huts().size() == huts and game.population.count() == people,
+		"a bat at a gate gains a third of its HP back (%.0f of %.0f), burns nothing and kills nobody"
+		% [gate_hp, near.max_hp],
+	)
 	var g0 := near.grid_pos.distance_to(Vector2(v.center))
 	await wait(1.0)
 	check(near.grid_pos.distance_to(Vector2(v.center)) > g0 + 0.5, "and flies back the way it came")
-	var down := await wait_until(func() -> bool: return not _is_bat(near), (EnemyData.find(&"vampire") as VampireData).bat_time + 3.0)
+	var down := await wait_until(func() -> bool: return not _is_bat(near), vampire.bat_time + 3.0)
 	var to_gate := false
 	if down and not near.path.is_empty():
 		for gt in v.gates:
 			to_gate = to_gate or near.path[near.path.size() - 1].distance_to(Vector2(gt)) < 1.5
-	check(down and not nb2.fled and (to_gate or near.is_sieging()) and near.speed < (EnemyData.find(&"vampire") as VampireData).bat_speed, "landed, the vampire walks to the village again")
+	check(
+		down and not nb2.fled and (to_gate or near.is_sieging())
+		and near.speed < vampire.bat_speed,
+		"landed, the vampire walks to the village again",
+	)
 	kill(near)
 	# Holy damage: a necromancer 1.5 x, a goblin 0.75 x, a raised goblin 2 x that (docs/acolyte-design.md).
 	var nk := spawn("necromancer", at, 10.0)
@@ -855,7 +1084,11 @@ func _test_vampire() -> void:
 	var hs := [nk.hp, gb.hp, rg.hp]
 	for e in [nk, gb, rg]:
 		e.take_damage(10.0, null, Damage.Category.HOLY)
-	check(is_equal_approx(hs[0] - nk.hp, 15.0 * sun_holy()) and is_equal_approx(hs[1] - gb.hp, 7.5) and absf(hs[2] - rg.hp - 15.0 * sun_holy()) < 0.2, "holy damage: a necromancer takes 1.5 x, a goblin 0.75 x, a raised goblin 2 x that")
+	check(
+		is_equal_approx(hs[0] - nk.hp, 15.0 * sun_holy()) and is_equal_approx(hs[1] - gb.hp, 7.5)
+		and absf(hs[2] - rg.hp - 15.0 * sun_holy()) < 0.2,
+		"holy damage: a necromancer takes 1.5 x, a goblin 0.75 x, a raised goblin 2 x that",
+	)
 	await clear_enemies()
 	await clear_corpses()
 
@@ -866,7 +1099,10 @@ func _test_vampire() -> void:
 func _make_lair(art: String, door: Vector2i) -> MonsterLair:
 	var t := Vector2i(-1, -1)
 	for n in MapData.neighbors4(door):
-		if t.x < 0 and game.map.in_bounds(n) and not game.map.is_road(n) and not game.map.in_village(n) and not game.map.buildings.has(n) and game.world.pathing.is_walkable(n):
+		if (
+				t.x < 0 and game.map.in_bounds(n) and not game.map.is_road(n) and not game.map.in_village(n)
+				and not game.map.buildings.has(n) and game.world.pathing.is_walkable(n)
+		):
 			t = n
 	var d := {"kind": "lair", "art": art, "tile": t, "size": 1, "slice": 0, "front": door}
 	game.map.objects.append(d)
@@ -890,10 +1126,14 @@ func _test_lairs() -> void:
 	var want: Array = []
 	for k in at.size():
 		want.append(Config.LAIR_FROM_WAVE + k * Config.LAIR_EVERY)
-	check(at.size() >= 2 and at == want, "a slice's lairs wake one by one: the first at wave 10, then one every 3 waves (%s)" % str(at))
+	check(
+		at.size() >= 2 and at == want,
+		"a slice's lairs wake one by one: the first at wave 10, then one every 3 waves (%s)" % str(at),
+	)
 	for o in game.world.map_objects:
 		if o is MonsterLair:
-			o.wake_wave = 0  # (the map's own lairs sleep through this test)
+			# The map's own lairs sleep through this test
+			o.wake_wave = 0
 	a.wake_wave = 10
 	b.wake_wave = 13
 	check(not game.command("attack_camp", {"camp": a.nid})["ok"], "a sleeping lair can't be attacked")
@@ -904,26 +1144,51 @@ func _test_lairs() -> void:
 	w.wave = 10
 	game.world.wake_lairs(10)
 	var guards := LairThemeData.find(&"lair_crypt").guards
-	check(a.awake and not b.awake and a.alive().size() == guards.size() and a.alive().all(func(g: Enemy) -> bool: return g.behavior is CampBehavior and is_equal_approx(g.hp_scale, pow(Config.WAVE_HP_GROWTH, 9))), "at wave 10 the first lair wakes up, with %d guards as strong as the wave" % guards.size())
+	var wave_strong := func(g: Enemy) -> bool:
+		return g.behavior is CampBehavior and is_equal_approx(g.hp_scale, pow(Config.WAVE_HP_GROWTH, 9))
+	check(
+		a.awake and not b.awake and a.alive().size() == guards.size() and a.alive().all(wave_strong),
+		"at wave 10 the first lair wakes up, with %d guards as strong as the wave" % guards.size(),
+	)
 	check(a._glow != null and a._glow.visible, "awake, it glows red")
-	check(logs.any(func(l: String) -> bool: return "Something stirs in a crypt somewhere to the" in l and "Skeletons will come out" in l), "not found yet: the log says roughly which way it is and what comes out")
+	var says_where := func(l: String) -> bool:
+		return "Something stirs in a crypt somewhere to the" in l and "Skeletons will come out" in l
+	check(logs.any(says_where), "not found yet: the log says roughly which way it is and what comes out")
 	# One more spawn point: its share of the wave, its theme's kinds only.
 	var share: Array = w._share(10, 1.0, game.map.edge_spawns, v)
 	var pts := mini(Config.wave_spawn_points(10), game.map.edge_spawns.size())
-	var plain := share.filter(func(sp: Dictionary) -> bool: return EnemyData.find(sp["kind"]).packs == null)  # (packs come on top)
+	# Packs come on top
+	var plain := share.filter(func(sp: Dictionary) -> bool: return EnemyData.find(sp["kind"]).packs == null)
 	var from_lair := plain.filter(func(sp: Dictionary) -> bool: return sp.has("lair"))
 	var expect := 0
 	for i in plain.size():
 		if i % (pts + 1) == pts:
 			expect += 1
-	check(from_lair.size() == expect and expect > 0, "the lair is one more spawn point: %d of %d enemies (%d edge spawns + the lair)" % [from_lair.size(), plain.size(), pts])
-	check(from_lair.all(func(sp: Dictionary) -> bool: return sp["kind"] == "skeleton" and sp["spawn"] == a.door()), "a crypt at wave 10 sends skeletons, from its door")
+	check(
+		from_lair.size() == expect and expect > 0,
+		"the lair is one more spawn point: %d of %d enemies (%d edge spawns + the lair)"
+		% [from_lair.size(), plain.size(), pts],
+	)
+	check(
+		from_lair.all(func(sp: Dictionary) -> bool: return sp["kind"] == "skeleton" and sp["spawn"] == a.door()),
+		"a crypt at wave 10 sends skeletons, from its door",
+	)
 	var comp := {}
 	for sp in plain:
 		comp[sp["kind"]] = comp.get(sp["kind"], 0) + 1
-	var elig := w.aqua(v)  # (water monsters too, if water by the village lets them come)
-	check(comp == Config.wave_composition(10, not elig.is_empty(), elig.keys()), "the wave keeps its mix (the lair takes its kinds from the share)")
-	check(str(b.kinds_for(13)) == str([&"orc", &"gargoyle"]) and str(a.kinds_for(13)) == str([&"skeleton", &"necromancer", &"vampire"]) and str(b.kinds_for(3)) == str([&"orc"]) and str(b.kinds_for(1)) == str([&"goblin"]), "themes: a cave sends orcs and gargoyles, a crypt skeletons, necromancers and vampires (once their wave has come; goblins before)")
+	# Water monsters too, if water by the village lets them come
+	var elig := w.aqua(v)
+	check(
+		comp == Config.wave_composition(10, not elig.is_empty(), elig.keys()),
+		"the wave keeps its mix (the lair takes its kinds from the share)",
+	)
+	check(
+		str(b.kinds_for(13)) == str([&"orc", &"gargoyle"])
+		and str(a.kinds_for(13)) == str([&"skeleton", &"necromancer", &"vampire"])
+		and str(b.kinds_for(3)) == str([&"orc"]) and str(b.kinds_for(1)) == str([&"goblin"]),
+		"themes: a cave sends orcs and gargoyles, a crypt skeletons, necromancers and vampires"
+		+ " (once their wave has come; goblins before)",
+	)
 	w._spawn(from_lair[0])
 	await frames(2)
 	var e: Enemy = null
@@ -931,27 +1196,53 @@ func _test_lairs() -> void:
 		if node.from_lair:
 			e = node
 	var to_gate := e != null and v.gates.has(Vector2i(e.path[e.path.size() - 1].round()))
-	check(e != null and Vector2i(e.path[0].round()) == a.door() and to_gate, "its enemies walk its winding road and on to a gate")
-	check(game.world.warnings.enabled() == (Settings.difficulty != Settings.Difficulty.HARD), "the warning lights mark the new road in (easy and normal), even after wave %d" % Config.WARNING_LIGHT_WAVES)
+	check(
+		e != null and Vector2i(e.path[0].round()) == a.door() and to_gate,
+		"its enemies walk its winding road and on to a gate",
+	)
+	check(
+		game.world.warnings.enabled() == (Settings.difficulty != Settings.Difficulty.HARD),
+		"the warning lights mark the new road in (easy and normal), even after wave %d"
+		% Config.WARNING_LIGHT_WAVES,
+	)
 	kill(e)
 	# Cleared by the hero: loot at its door, quiet for 3 waves, then awake again.
 	a.on_found(v.id, true)
-	check(game.command("attack_camp", {"camp": a.nid})["ok"] and game.hero.camp_target == a, "an awake lair can be attacked with the hero")
+	check(
+		game.command("attack_camp", {"camp": a.nid})["ok"] and game.hero.camp_target == a,
+		"an awake lair can be attacked with the hero",
+	)
 	logs.clear()
 	for g in a.alive():
 		kill(g, game.hero)
 	await frames(3)
 	game.hero.camp_target = null
 	var sacks := game.world.map_objects.filter(func(o: MapObject) -> bool: return o.data.get("sack", false))
-	check(a.cleared and not a.awake and not a._glow.visible and a.quiet_until == 11 + Config.LAIR_QUIET_WAVES, "cleared, it sleeps (no glow) until wave %d" % (11 + Config.LAIR_QUIET_WAVES))
-	check(not sacks.is_empty() and Vector2(sacks.back().tile).distance_to(Vector2(a.door())) <= 1.5 and not (sacks.back().data["reward"] as Dictionary).is_empty(), "it leaves a sack of loot at its door (%s)" % (str(sacks.back().data["reward"]) if not sacks.is_empty() else "none"))
+	check(
+		a.cleared and not a.awake and not a._glow.visible and a.quiet_until == 11 + Config.LAIR_QUIET_WAVES,
+		"cleared, it sleeps (no glow) until wave %d" % (11 + Config.LAIR_QUIET_WAVES),
+	)
+	check(
+		not sacks.is_empty()
+		and Vector2(sacks.back().tile).distance_to(Vector2(a.door())) <= 1.5
+		and not (sacks.back().data["reward"] as Dictionary).is_empty(),
+		"it leaves a sack of loot at its door (%s)"
+		% (str(sacks.back().data["reward"]) if not sacks.is_empty() else "none"),
+	)
 	check(logs.any(func(l: String) -> bool: return "cleared a monster lair" in l), "the log says so")
-	check(w._share(11, 1.0, game.map.edge_spawns, v).all(func(sp: Dictionary) -> bool: return not sp.has("lair")), "a cleared lair sends nobody")
+	check(
+		w._share(11, 1.0, game.map.edge_spawns, v).all(func(sp: Dictionary) -> bool: return not sp.has("lair")),
+		"a cleared lair sends nobody",
+	)
 	game.world.wake_lairs(13)
 	check(b.awake and not a.awake, "wave 13: the next lair of the slice wakes up; the cleared one still sleeps")
 	logs.clear()
 	game.world.wake_lairs(14)
-	check(a.awake and a.alive().size() == guards.size() and logs.any(func(l: String) -> bool: return "The crypt to the" in l and "woken up again" in l), "wave 14: it wakes up again, with new guards, and the log says so")
+	check(
+		a.awake and a.alive().size() == guards.size()
+		and logs.any(func(l: String) -> bool: return "The crypt to the" in l and "woken up again" in l),
+		"wave 14: it wakes up again, with new guards, and the log says so",
+	)
 	for l in [a, b]:
 		for g in l.alive():
 			kill(g)
@@ -970,17 +1261,39 @@ func _test_slimes() -> void:
 	var s3 := EnemyData.find(&"slime3") as SlimeData
 	var s2 := EnemyData.find(&"slime2") as SlimeData
 	var s1 := EnemyData.find(&"slime1") as SlimeData
-	check(s3.hp == 40.0 and s3.damage == EnemyData.find(&"orc").damage and s3.attack_cooldown == EnemyData.find(&"orc").attack_cooldown and s3.speed == EnemyData.find(&"orc").speed, "a big slime: 40 HP, an orc's blows and pace")
-	check(s3.hp == 2.0 * s2.hp and s2.hp == 2.0 * s1.hp and s3.damage == 2.0 * s2.damage and s2.damage == 2.0 * s1.damage, "each level has twice the HP and damage of the one below")
-	check(s1.speed > s2.speed and s2.speed == EnemyData.find(&"goblin").speed and s2.speed > s3.speed, "level 1 is fast, level 2 normal, level 3 slow")
-	check([s3, s2, s1].all(func(d: SlimeData) -> bool: return not d.corpse and d.behavior == MeleeBehavior), "slimes leave no corpse (nothing to raise) and walk the roads like goblins and orcs")
-	check(s3.raid_chance == 1.0 and s2.raid_chance == 0.25 and s1.raid_chance == 0.1, "at the gate: a big slime always burns a hut, a slime a quarter, a small one a tenth of the time")
+	check(
+		s3.hp == 40.0 and s3.damage == EnemyData.find(&"orc").damage
+		and s3.attack_cooldown == EnemyData.find(&"orc").attack_cooldown
+		and s3.speed == EnemyData.find(&"orc").speed,
+		"a big slime: 40 HP, an orc's blows and pace",
+	)
+	check(
+		s3.hp == 2.0 * s2.hp and s2.hp == 2.0 * s1.hp and s3.damage == 2.0 * s2.damage
+		and s2.damage == 2.0 * s1.damage,
+		"each level has twice the HP and damage of the one below",
+	)
+	check(
+		s1.speed > s2.speed and s2.speed == EnemyData.find(&"goblin").speed and s2.speed > s3.speed,
+		"level 1 is fast, level 2 normal, level 3 slow",
+	)
+	check(
+		[s3, s2, s1].all(func(d: SlimeData) -> bool: return not d.corpse and d.behavior == MeleeBehavior),
+		"slimes leave no corpse (nothing to raise) and walk the roads like goblins and orcs",
+	)
+	check(
+		s3.raid_chance == 1.0 and s2.raid_chance == 0.25 and s1.raid_chance == 0.1,
+		"at the gate: a big slime always burns a hut, a slime a quarter, a small one a tenth of the time",
+	)
 	var first := 0
 	for n in range(1, 30):
 		if Config.wave_composition(n).has("slime3"):
 			first = n
 			break
-	check(first == 4 and not Config.wave_composition(12).has("slime2") and not Config.wave_composition(12).has("slime1"), "big slimes march from wave 4 (%d); the smaller ones only come out of them" % first)
+	check(
+		first == 4 and not Config.wave_composition(12).has("slime2")
+		and not Config.wave_composition(12).has("slime1"),
+		"big slimes march from wave 4 (%d); the smaller ones only come out of them" % first,
+	)
 	var art_ok := true
 	var widths: Array[float] = []
 	for lv in [3, 2, 1]:
@@ -988,7 +1301,10 @@ func _test_slimes() -> void:
 		for c in s3.colors:
 			art_ok = art_ok and ResourceLoader.exists("res://art/unit_slime%d_%s.svg" % [lv, c])
 	check(art_ok and Array(s3.colors) == ["red", "blue", "yellow", "green", "pink"], "every level in all 5 colours")
-	check(widths[0] > widths[1] and widths[1] > widths[2], "the bigger the level, the bigger the sprite %s" % str(widths))
+	check(
+		widths[0] > widths[1] and widths[1] > widths[2],
+		"the bigger the level, the bigger the sprite %s" % str(widths),
+	)
 	# The die: each colour about a fifth of the time.
 	var counts := {}
 	for i in 500:
@@ -996,7 +1312,10 @@ func _test_slimes() -> void:
 		e.setup(game, [Vector2i(game.player_village.center)] as Array[Vector2i], 1.0, "slime3")
 		counts[e.look.color] = counts.get(e.look.color, 0) + 1
 		e.free()
-	check(counts.size() == 5 and counts.values().all(func(n: int) -> bool: return n > 60 and n < 140), "each spawned slime rolls its colour, all equally likely %s" % str(counts))
+	check(
+		counts.size() == 5 and counts.values().all(func(n: int) -> bool: return n > 60 and n < 140),
+		"each spawned slime rolls its colour, all equally likely %s" % str(counts),
+	)
 	var shares := {}
 	for kind in ["slime3", "slime2", "slime1", "goblin"]:
 		var e: Enemy = Enemy.new()
@@ -1006,14 +1325,22 @@ func _test_slimes() -> void:
 			hits += 1 if game.raid_roll(e) else 0
 		shares[kind] = hits / 4000.0
 		e.free()
-	check(shares["slime3"] == 1.0 and shares["goblin"] == 1.0 and absf(shares["slime2"] - 0.25) < 0.04 and absf(shares["slime1"] - 0.1) < 0.03, "the gate roll: big slime always, slime ~25 %%, small slime ~10 %% %s" % str(shares))
+	check(
+		shares["slime3"] == 1.0 and shares["goblin"] == 1.0
+		and absf(shares["slime2"] - 0.25) < 0.04 and absf(shares["slime1"] - 0.1) < 0.03,
+		"the gate roll: big slime always, slime ~25 %%, small slime ~10 %% %s" % str(shares),
+	)
 
 	# A big slime splits into 2 slimes, each into 2 small ones; those just die.
 	await clear_corpses()
 	var at := Vector2(road_out(8))
 	var big := spawn("slime3", at, 1.0, true)
 	await frames(2)
-	check(big.look.color in (EnemyData.find(&"slime3") as SlimeData).colors and big.sprite.texture == Art.tex("unit_slime3_" + big.look.color), "it shows its colour (%s)" % big.look.color)
+	check(
+		big.look.color in (EnemyData.find(&"slime3") as SlimeData).colors
+		and big.sprite.texture == Art.tex("unit_slime3_" + big.look.color),
+		"it shows its colour (%s)" % big.look.color,
+	)
 	var col := big.look.color
 	var big_pos := big.grid_pos
 	var big_target := big.target_village
@@ -1022,22 +1349,42 @@ func _test_slimes() -> void:
 	big.take_damage(1e9, game.hero)
 	await frames(2)
 	var mids := _slimes("slime2")
-	check(mids.size() == 2 and mids.all(func(e: Enemy) -> bool: return e.look.color == col and e.sprite.texture == Art.tex("unit_slime2_" + col)), "slain, it splits into 2 slimes of its colour")
-	check(mids.all(func(e: Enemy) -> bool: return e.grid_pos.distance_to(big_pos) < 0.6 and e.path.size() >= 2 and e.target_village == big_target) and mids[0].grid_pos.distance_to(mids[1].grid_pos) > 0.2, "side by side where it died, walking on along its road")
-	check(game.waves._alive == alive0 + 1 and game.corpses.corpses.is_empty() and int(game.economy.amount("gold")) - gold0 == EnemyData.find(&"slime3").scaled_gold_on_kill(), "both count for the wave; no corpse; the kill pays %d gold" % EnemyData.find(&"slime3").scaled_gold_on_kill())
+	var in_colour := func(e: Enemy) -> bool:
+		return e.look.color == col and e.sprite.texture == Art.tex("unit_slime2_" + col)
+	check(mids.size() == 2 and mids.all(in_colour), "slain, it splits into 2 slimes of its colour")
+	var walks_on := func(e: Enemy) -> bool:
+		return e.grid_pos.distance_to(big_pos) < 0.6 and e.path.size() >= 2 and e.target_village == big_target
+	check(
+		mids.all(walks_on) and mids[0].grid_pos.distance_to(mids[1].grid_pos) > 0.2,
+		"side by side where it died, walking on along its road",
+	)
+	check(
+		game.waves._alive == alive0 + 1 and game.corpses.corpses.is_empty()
+		and int(game.economy.amount("gold")) - gold0 == EnemyData.find(&"slime3").scaled_gold_on_kill(),
+		"both count for the wave; no corpse; the kill pays %d gold"
+		% EnemyData.find(&"slime3").scaled_gold_on_kill(),
+	)
 	check(logs.any(func(l: String) -> bool: return "splits into" in l), "the split is logged")
 	for m: Enemy in mids:
 		m.take_damage(1e9, game.hero)
 	await frames(2)
 	var smalls := _slimes("slime1")
-	check(smalls.size() == 4 and smalls.all(func(e: Enemy) -> bool: return e.look.color == col) and game.waves._alive == alive0 + 3, "each slime splits into 2 small slimes (4, same colour)")
+	check(
+		smalls.size() == 4 and smalls.all(func(e: Enemy) -> bool: return e.look.color == col)
+		and game.waves._alive == alive0 + 3,
+		"each slime splits into 2 small slimes (4, same colour)",
+	)
 	for m: Enemy in smalls:
 		m.take_damage(1e9, game.hero)
 	await frames(2)
-	check(_slimes("slime1").is_empty() and _slimes("slime2").is_empty() and game.corpses.corpses.is_empty() and game.waves._alive == alive0 - 1, "small slimes just die: no split, no corpse; all gone, the wave is clear of them")
+	check(
+		_slimes("slime1").is_empty() and _slimes("slime2").is_empty()
+		and game.corpses.corpses.is_empty() and game.waves._alive == alive0 - 1,
+		"small slimes just die: no split, no corpse; all gone, the wave is clear of them",
+	)
 
 	# At the gate: a big slime burns a hut; the smaller ones may melt away.
-	# (Whoever lives in a burned hut dies: enough people, so the village stands.)
+	# Whoever lives in a burned hut dies: enough people, so the village stands.
 	game.economy.add("food", 300)
 	while game.population.count() < 6 and not game.population.free_homes().is_empty():
 		game.population.recruit("builder")
@@ -1045,7 +1392,8 @@ func _test_slimes() -> void:
 		var huts := game.player_village.intact_huts().size()
 		var n_logs := logs.size()
 		var e := spawn(kind, Vector2(road_out(2)), 1.0, true)
-		(game.map.building_at(game.player_village.gates[0]) as Building).take_damage(1e6)  # (an open gate: breaking in is siege_bot's)
+		# An open gate: breaking in is siege_bot's
+		(game.map.building_at(game.player_village.gates[0]) as Building).take_damage(1e6)
 		var t := 0.0
 		while is_instance_valid(e) and not e.dead and t < 20.0:
 			await wait(0.25)
@@ -1054,14 +1402,25 @@ func _test_slimes() -> void:
 		var lost := huts - game.player_village.intact_huts().size()
 		var melted := logs.slice(n_logs).any(func(l: String) -> bool: return "melted away" in l)
 		var ok := lost == 1 and not melted if kind == "slime3" else (lost == 1) != melted
-		check((not is_instance_valid(e) or e.dead) and ok, "%s at the gate: %d hut%s destroyed%s" % [kind, lost, "" if lost == 1 else "s", " (it melted away)" if melted else ""])
+		check(
+			(not is_instance_valid(e) or e.dead) and ok,
+			"%s at the gate: %d hut%s destroyed%s"
+			% [kind, lost, "" if lost == 1 else "s", " (it melted away)" if melted else ""],
+		)
 	check(_slimes("slime2").is_empty() and _slimes("slime1").is_empty(), "nothing splits at the gate")
 
 	var lib := Library.entries("enemies")
 	var bigs := lib.filter(func(d: Dictionary) -> bool: return "slime" in str(d["name"]).to_lower())
 	var e3: Dictionary = bigs[0] if bigs.size() == 1 else {}
-	check(bigs.size() == 1 and e3["name"] == "Slime" and e3["art"] == "unit_slime3", "the library has one entry, \"Slime\", showing the big slime")
-	check(e3.get("text", "") == "Slain, it splits into two smaller slimes, and each of those into two more." and ("HP %s" % Library._n(EnemyData.find(&"slime3").scaled_hp())) in "\n".join(e3.get("facts", [])), "its text only tells of the split; its numbers are the big slime's")
+	check(
+		bigs.size() == 1 and e3["name"] == "Slime" and e3["art"] == "unit_slime3",
+		"the library has one entry, \"Slime\", showing the big slime",
+	)
+	check(
+		e3.get("text", "") == "Slain, it splits into two smaller slimes, and each of those into two more."
+		and ("HP %s" % Library._n(EnemyData.find(&"slime3").scaled_hp())) in "\n".join(e3.get("facts", [])),
+		"its text only tells of the split; its numbers are the big slime's",
+	)
 
 
 
@@ -1076,44 +1435,91 @@ func _of_kind(kind: String) -> Array[Enemy]:
 
 
 func _test_spiders() -> void:
+	var necro := EnemyData.find(&"necromancer") as NecromancerData
 	print("-- spiders")
 	await clear_enemies()
 	await clear_corpses()
 	var sm := EnemyData.find(&"spider_mother") as SpiderMotherData
 	var egg_cfg := EnemyData.find(&"spider_egg") as EggData
 	var sl := EnemyData.find(&"spiderling")
-	check(sm.hp == 90.0 and sm.hp > EnemyData.find(&"orc").hp and sm.speed < EnemyData.find(&"orc").speed and sm.behavior == SpiderMotherBehavior, "a spider mother: more HP than an orc (90), slower")
-	check(sm.corpse and sm.collect.gold > 0 and sm.collect.food == 0 and sm.resist.holy == 0.75, "her corpse brings gold, no food; holy x0.75 (Wilderness)")
-	check(not sl.corpse and sl.raid_chance == 0.0 and sl.speed == 1.8 and sl.behavior == MeleeBehavior and sl.siege > 0.0 and sl.gold_on_kill == 1, "spiderlings: goblin-like, break walls, burn no huts, no corpse, 1 gold")
-	check(sl.hp <= 2.0 * EnemyData.find(&"rat").hp and sl.damage <= 3.0 * EnemyData.find(&"rat").damage and sl.speed < EnemyData.find(&"rat").speed, "a spiderling is about a rat's strength (and rats stay the fastest)")
-	check(egg_cfg.hp == 1.0 and egg_cfg.fixed_hp and not egg_cfg.library and egg_cfg.entry == EnemyData.Entry.NONE, "an egg: 1 HP, fixed; no library entry of its own")
+	check(
+		sm.hp == 90.0 and sm.hp > EnemyData.find(&"orc").hp
+		and sm.speed < EnemyData.find(&"orc").speed and sm.behavior == SpiderMotherBehavior,
+		"a spider mother: more HP than an orc (90), slower",
+	)
+	check(
+		sm.corpse and sm.collect.gold > 0 and sm.collect.food == 0 and sm.resist.holy == 0.75,
+		"her corpse brings gold, no food; holy x0.75 (Wilderness)",
+	)
+	check(
+		not sl.corpse and sl.raid_chance == 0.0 and sl.speed == 1.8
+		and sl.behavior == MeleeBehavior and sl.siege > 0.0 and sl.gold_on_kill == 1,
+		"spiderlings: goblin-like, break walls, burn no huts, no corpse, 1 gold",
+	)
+	check(
+		sl.hp <= 2.0 * EnemyData.find(&"rat").hp
+		and sl.damage <= 3.0 * EnemyData.find(&"rat").damage
+		and sl.speed < EnemyData.find(&"rat").speed,
+		"a spiderling is about a rat's strength (and rats stay the fastest)",
+	)
+	check(
+		egg_cfg.hp == 1.0 and egg_cfg.fixed_hp and not egg_cfg.library and egg_cfg.entry == EnemyData.Entry.NONE,
+		"an egg: 1 HP, fixed; no library entry of its own",
+	)
 	var first := 0
 	for n in range(1, 30):
 		if Config.wave_composition(n).has("spider_mother"):
 			first = n
 			break
-	check(first == 9 and "spider_mother" in LairThemeData.find(&"lair_tree").kinds, "spider mothers march from wave 9 (%d) and come out of hollow trees" % first)
+	check(
+		first == 9 and "spider_mother" in LairThemeData.find(&"lair_tree").kinds,
+		"spider mothers march from wave 9 (%d) and come out of hollow trees" % first,
+	)
 	var caps := [9, 13, 14, 19, 24].map(func(n: int) -> int: return Config.wave_max_count("spider_mother", n))
-	check(caps == [2, 2, 3, 4, 5] and Config.wave_max_count("goblin", 30) == -1 and Config.wave_max_count("leviathan", 40) == 2, "at most 2 a wave, one more every 5 waves (waves 9/13/14/19/24: %s)" % str(caps))
+	check(
+		caps == [2, 2, 3, 4, 5] and Config.wave_max_count("goblin", 30) == -1
+		and Config.wave_max_count("leviathan", 40) == 2,
+		"at most 2 a wave, one more every 5 waves (waves 9/13/14/19/24: %s)" % str(caps),
+	)
 	var art_ok := true
-	for a in ["unit_spider_mother", "corpse_spider_mother", "unit_spiderling", "unit_spider_egg", "unit_spider_egg_shell"]:
+	for a in [
+		"unit_spider_mother",
+		"corpse_spider_mother",
+		"unit_spiderling",
+		"unit_spider_egg",
+		"unit_spider_egg_shell",
+	]:
 		art_ok = art_ok and ResourceLoader.exists("res://art/%s.svg" % a)
-	check(art_ok and Art.tex("unit_spider_mother").get_width() > Art.tex("unit_orc").get_width(), "art for mother, corpse, spiderling, egg and shell; she is bigger than an orc")
+	check(
+		art_ok and Art.tex("unit_spider_mother").get_width() > Art.tex("unit_orc").get_width(),
+		"art for mother, corpse, spiderling, egg and shell; she is bigger than an orc",
+	)
 
 	# On her way she lays a clutch every lay_every s, without stopping.
 	var alive0: int = game.waves._alive
 	var m := spawn("spider_mother", Vector2(road_out(20)), 1.0, true)
 	var mb := m.behavior as SpiderMotherBehavior
-	m.speed = 0.25  # (slow, so she stays out on the road through all of this)
+	# Slow, so she stays out on the road through all of this
+	m.speed = 0.25
 	m.base_speed = 0.25
 	await frames(2)
 	var lay_r := float(sm.lay_near)
-	var wt3 := (BuildingData.find(&"wall_tower") as TowerData).range_at(3)  # (level 3: the top without the Fortifications advancements)
-	check(lay_r > wt3 and lay_r < wt3 + 1.0 and float(sm.lay_every) == 15.0, "she lays her first clutch within %s tiles of a manned post (a level 3 wall tower: %.1f), then every %s s" % [sm.lay_near, wt3, sm.lay_every])
-	check(not mb.started and _of_kind("spider_egg").is_empty() and not SpiderMotherBehavior.post_near(m, lay_r), "far out on the road, with no manned post near, she lays nothing")
+	# Level 3: the top without the Fortifications advancements
+	var wt3 := (BuildingData.find(&"wall_tower") as TowerData).range_at(3)
+	check(
+		lay_r > wt3 and lay_r < wt3 + 1.0 and float(sm.lay_every) == 15.0,
+		"she lays her first clutch within %s tiles of a manned post (a level 3 wall tower: %.1f), then every %s s"
+		% [sm.lay_near, wt3, sm.lay_every],
+	)
+	check(
+		not mb.started and _of_kind("spider_egg").is_empty() and not SpiderMotherBehavior.post_near(m, lay_r),
+		"far out on the road, with no manned post near, she lays nothing",
+	)
 	var towers := game.world.towers()
-	towers.sort_custom(func(a: Building, b: Building) -> bool: return Vector2(a.tile).distance_to(m.grid_pos) > Vector2(b.tile).distance_to(m.grid_pos))
-	var tw := towers[0] as Tower  # (the one farthest from her)
+	towers.sort_custom(func(a: Building, b: Building) -> bool:
+		return Vector2(a.tile).distance_to(m.grid_pos) > Vector2(b.tile).distance_to(m.grid_pos))
+	# The one farthest from her
+	var tw := towers[0] as Tower
 	var ar := game.army.recruit("archer")
 	game.army.station(ar, tw)
 	await require_until(func() -> bool: return ar.state == MilitaryUnit.State.STATIONED, 60.0)
@@ -1126,14 +1532,20 @@ func _test_spiders() -> void:
 	m.grid_pos = Vector2(tw.tile) + Vector2(lay_r - 0.3, 0.0)
 	var by_empty := SpiderMotherBehavior.post_near(m, lay_r)
 	m.grid_pos = road_pos
-	check(by_manned and not beyond and not by_empty, "a manned tower counts within %s tiles (%s), not beyond (%s), an empty one not (%s)" % [sm.lay_near, by_manned, beyond, by_empty])
+	check(
+		by_manned and not beyond and not by_empty,
+		"a manned tower counts within %s tiles (%s), not beyond (%s), an empty one not (%s)"
+		% [sm.lay_near, by_manned, beyond, by_empty],
+	)
 	check(not mb.started and _of_kind("spider_egg").is_empty(), "still nothing laid on the road")
 	mb.started = true
 	mb._lay = 0.01
 	await frames(3)
 	var eggs := _of_kind("spider_egg")
 	check(eggs.size() >= 4 and eggs.size() <= 6, "she lays a clutch of 4-6 eggs (%d)" % eggs.size())
-	check(eggs.all(func(e: Enemy) -> bool: return e.grid_pos.distance_to(m.grid_pos) < 1.2 and e.max_hp == 1.0 and e.hp == 1.0), "around her, each with 1 HP")
+	var laid_round := func(e: Enemy) -> bool:
+		return e.grid_pos.distance_to(m.grid_pos) < 1.2 and e.max_hp == 1.0 and e.hp == 1.0
+	check(eggs.all(laid_round), "around her, each with 1 HP")
 	check(game.waves._alive == alive0 + 1 + eggs.size(), "the eggs count for the wave")
 	var villager: Civilian = game.population.civilians[0]
 	var vpos := villager.grid_pos
@@ -1142,7 +1554,10 @@ func _test_spiders() -> void:
 	var scared_by_egg := villager.enemy_nearby()
 	villager.grid_pos = vpos
 	kill(lone)
-	check(not mb.waiting() and m.moving and absf(mb._lay - float(sm.lay_every)) < 0.5, "on her way she doesn't stop for them; the next clutch in %s s" % sm.lay_every)
+	check(
+		not mb.waiting() and m.moving and absf(mb._lay - float(sm.lay_every)) < 0.5,
+		"on her way she doesn't stop for them; the next clutch in %s s" % sm.lay_every,
+	)
 	var hard := Enemy.new()
 	hard.setup(game, [Vector2i(game.player_village.center)] as Array[Vector2i], 50.0, "spider_egg")
 	check(hard.max_hp == 1.0, "an egg has 1 HP whatever the wave")
@@ -1153,7 +1568,10 @@ func _test_spiders() -> void:
 	var near := MilitaryBehavior.enemies_near(post, 1000.0)
 	var low := near.map(func(e: Enemy) -> bool: return e.low_priority())
 	var first_low := low.find(true)
-	check(near.has(gob) and first_low > near.find(gob) and not low.slice(first_low).has(false), "towers pick real enemies before eggs")
+	check(
+		near.has(gob) and first_low > near.find(gob) and not low.slice(first_low).has(false),
+		"towers pick real enemies before eggs",
+	)
 	kill(gob)
 	await clear_corpses()
 	# The eggs wobble before they hatch, then a spiderling comes out of each.
@@ -1169,21 +1587,32 @@ func _test_spiders() -> void:
 	await frames(2)
 	var lings := _of_kind("spiderling")
 	check(
-			eggs.all(func(e: Enemy) -> bool:
-				return (
-						is_instance_valid(e) and _egg(e).shell and not e.is_in_group(Groups.ENEMIES)
-						and e.sprite.texture == Art.tex("unit_spider_egg_shell")
-				)),
-			"hatched, each egg is a broken shell nothing can target")
-	check(lings.size() == eggs.size() and lings.all(func(e: Enemy) -> bool: return e.path.size() >= 2 and e.target_village == m.target_village), "a spiderling out of every egg (%d), walking to the village" % lings.size())
+		eggs.all(func(e: Enemy) -> bool:
+			return (
+					is_instance_valid(e) and _egg(e).shell and not e.is_in_group(Groups.ENEMIES)
+					and e.sprite.texture == Art.tex("unit_spider_egg_shell")
+			)),
+		"hatched, each egg is a broken shell nothing can target",
+	)
+	check(
+		lings.size() == eggs.size()
+		and lings.all(func(e: Enemy) -> bool: return e.path.size() >= 2 and e.target_village == m.target_village),
+		"a spiderling out of every egg (%d), walking to the village" % lings.size(),
+	)
 	check(game.waves._alive == alive0 + 1 + lings.size(), "the spiderlings count for the wave instead of the eggs")
 	villager.grid_pos = lings[0].grid_pos + Vector2(0.5, 0.0)
 	var scared_by_ling := villager.enemy_nearby()
 	villager.grid_pos = vpos
 	check(not scared_by_egg and scared_by_ling, "villagers don't run from eggs, only from what hatches")
-	check(lings.all(func(e: Enemy) -> bool: return absf(e.hp_scale - m.hp_scale) < 0.001), "as strong as their mother's wave")
+	check(
+		lings.all(func(e: Enemy) -> bool: return absf(e.hp_scale - m.hp_scale) < 0.001),
+		"as strong as their mother's wave",
+	)
 	await wait(float(egg_cfg.shell_time) + 1.0)
-	check(eggs.all(func(e) -> bool: return not is_instance_valid(e)), "the shells are gone after %s s" % egg_cfg.shell_time)
+	check(
+		eggs.all(func(e) -> bool: return not is_instance_valid(e)),
+		"the shells are gone after %s s" % egg_cfg.shell_time,
+	)
 	for e in lings:
 		kill(e, game.hero)
 	await frames(2)
@@ -1196,7 +1625,10 @@ func _test_spiders() -> void:
 	await frames(3)
 	eggs = _of_kind("spider_egg")
 	var pos := m.grid_pos
-	check(eggs.size() >= 4 and mb.waiting(), "attacked with no young near, she lays a clutch (%d) and guards it" % eggs.size())
+	check(
+		eggs.size() >= 4 and mb.waiting(),
+		"attacked with no young near, she lays a clutch (%d) and guards it" % eggs.size(),
+	)
 	await wait(hatch_t * 0.6)
 	check(m.grid_pos.distance_to(pos) < 0.05 and mb.waiting(), "she stays by her eggs until they hatch")
 	# Hit again while waiting (cooldown): no second clutch.
@@ -1217,7 +1649,11 @@ func _test_spiders() -> void:
 	mb._alarm_cd = 0.0
 	m.take_damage(1.0, game.hero)
 	await frames(3)
-	check(SpiderMotherBehavior.guards(m) >= int(sm.guard_count) and _of_kind("spider_egg").is_empty() and not mb.waiting(), "surrounded by her young (%d), a hit doesn't make her lay" % SpiderMotherBehavior.guards(m))
+	check(
+		SpiderMotherBehavior.guards(m) >= int(sm.guard_count)
+		and _of_kind("spider_egg").is_empty() and not mb.waiting(),
+		"surrounded by her young (%d), a hit doesn't make her lay" % SpiderMotherBehavior.guards(m),
+	)
 	for e in guards:
 		kill(e, game.hero)
 	await frames(2)
@@ -1231,7 +1667,12 @@ func _test_spiders() -> void:
 	for e in eggs:
 		e.take_damage(1.0, game.hero)
 	await frames(3)
-	check(not mb.waiting() and game.corpses.corpses.is_empty() and game.waves._alive == alive1 - eggs.size() and int(game.economy.amount("gold")) == gold0, "smashed eggs (one hit each): no corpse, no gold, she stops waiting")
+	check(
+		not mb.waiting() and game.corpses.corpses.is_empty()
+		and game.waves._alive == alive1 - eggs.size()
+		and int(game.economy.amount("gold")) == gold0,
+		"smashed eggs (one hit each): no corpse, no gold, she stops waiting",
+	)
 	# Laid out (max_clutches, timed and alarmed together): no more clutches.
 	var laid := mb.clutches
 	mb.clutches = int(sm.max_clutches)
@@ -1241,7 +1682,11 @@ func _test_spiders() -> void:
 	mb._alarm_cd = 0.0
 	m.take_damage(1.0, game.hero)
 	await frames(3)
-	check(laid == 3 and int(sm.max_clutches) == 5 and timed_out and _of_kind("spider_egg").is_empty() and not mb.waiting(), "she counts every clutch (%d so far) and lays no more after %s, timed or alarmed" % [laid, sm.max_clutches])
+	check(
+		laid == 3 and int(sm.max_clutches) == 5 and timed_out
+		and _of_kind("spider_egg").is_empty() and not mb.waiting(),
+		"she counts every clutch (%d so far) and lays no more after %s, timed or alarmed" % [laid, sm.max_clutches],
+	)
 	# Killed: a corpse with gold only.
 	kill(m, game.hero)
 	await frames(2)
@@ -1260,19 +1705,39 @@ func _test_spiders() -> void:
 	risen.speed = 0.0
 	await frames(3)
 	eggs = _of_kind("spider_egg")
-	check(eggs.size() >= 4 and absf(rb._lay - float(sm.lay_every)) < 0.5 and rb.clutches == 1, "raised, she lays a clutch at once (%d eggs; counted afresh: %d), the next in %s s (%.1f)" % [eggs.size(), rb.clutches, sm.lay_every, rb._lay])
-	check(float(sm.lay_every) < float((EnemyData.find(&"necromancer") as NecromancerData).raise_decay), "raised, she lays at least once more before she drains away")
-	check(risen.is_raised() and rb != null and eggs.size() >= 4 and eggs.all(func(e: Enemy) -> bool: return e.is_undead() and e.is_unholy() and Soldier.hunt_class(e) == "unholy"), "a raised mother lays undead eggs: unholy, the Inquisitor hunts them")
+	check(
+		eggs.size() >= 4 and absf(rb._lay - float(sm.lay_every)) < 0.5 and rb.clutches == 1,
+		"raised, she lays a clutch at once (%d eggs; counted afresh: %d), the next in %s s (%.1f)"
+		% [eggs.size(), rb.clutches, sm.lay_every, rb._lay],
+	)
+	check(float(sm.lay_every) < float(necro.raise_decay), "raised, she lays at least once more before she drains away")
+	var unholy_egg := func(e: Enemy) -> bool:
+		return e.is_undead() and e.is_unholy() and Soldier.hunt_class(e) == "unholy"
+	check(
+		risen.is_raised() and rb != null and eggs.size() >= 4 and eggs.all(unholy_egg),
+		"a raised mother lays undead eggs: unholy, the Inquisitor hunts them",
+	)
 	var hp0 := eggs[0].hp
 	eggs[0].take_damage(0.1, null, Damage.Category.HOLY)
-	check(absf((hp0 - eggs[0].hp) - 0.1 * 0.75 * float((EnemyData.find(&"necromancer") as NecromancerData).raised_holy)) < 0.001, "holy damage hurts undead eggs x%s more" % (EnemyData.find(&"necromancer") as NecromancerData).raised_holy)
-	await require_until(func() -> bool: return eggs.all(func(e: Enemy) -> bool: return not is_instance_valid(e) or _egg(e).shell), hatch_t + 2.0)
+	check(
+		absf((hp0 - eggs[0].hp) - 0.1 * 0.75 * float(necro.raised_holy)) < 0.001,
+		"holy damage hurts undead eggs x%s more" % necro.raised_holy,
+	)
+	await require_until(
+		func() -> bool: return eggs.all(func(e: Enemy) -> bool: return not is_instance_valid(e) or _egg(e).shell),
+		hatch_t + 2.0,
+	)
 	await frames(2)
 	lings = _of_kind("spiderling")
-	check(not lings.is_empty() and lings.all(func(e: Enemy) -> bool: return e.is_undead() and not e.is_raised() and e.decay == null and Soldier.hunt_class(e) == "unholy"), "their spiderlings are undead (unholy, no drain)")
+	var undead_ling := func(e: Enemy) -> bool:
+		return e.is_undead() and not e.is_raised() and e.decay == null and Soldier.hunt_class(e) == "unholy"
+	check(not lings.is_empty() and lings.all(undead_ling), "their spiderlings are undead (unholy, no drain)")
 	hp0 = lings[0].hp
 	lings[0].take_damage(1.0, null, Damage.Category.HOLY)
-	check(absf((hp0 - lings[0].hp) - 0.75 * float((EnemyData.find(&"necromancer") as NecromancerData).raised_holy)) < 0.001, "holy damage hurts undead spiderlings x%s more" % (EnemyData.find(&"necromancer") as NecromancerData).raised_holy)
+	check(
+		absf((hp0 - lings[0].hp) - 0.75 * float(necro.raised_holy)) < 0.001,
+		"holy damage hurts undead spiderlings x%s more" % necro.raised_holy,
+	)
 	var plain := spawn("spiderling", Vector2(road_out(12)))
 	check(Soldier.hunt_class(plain) == "" and not plain.is_unholy(), "an ordinary spiderling isn't unholy")
 	await clear_enemies()
@@ -1284,11 +1749,18 @@ func _test_spiders() -> void:
 	(game.map.building_at(game.player_village.gates[0]) as Building).take_damage(1e6)
 	await require_until(when_gone(ling, func(x: Object) -> bool: return x.dead), 20.0)
 	await frames(2)
-	check(game.player_village.intact_huts().size() == huts and logs.slice(n_logs).any(func(l: String) -> bool: return "scuttled off" in l), "a spiderling that gets in burns no hut: it scuttles off")
+	check(
+		game.player_village.intact_huts().size() == huts
+		and logs.slice(n_logs).any(func(l: String) -> bool: return "scuttled off" in l),
+		"a spiderling that gets in burns no hut: it scuttles off",
+	)
 
 	var lib := Library.entries("enemies")
 	var names := lib.map(func(d: Dictionary) -> String: return d["name"])
-	check("Spider mother" in names and "Spiderling" in names and not ("Spider egg" in names), "the library has the spider mother and the spiderling (eggs are part of her entry)")
+	check(
+		"Spider mother" in names and "Spiderling" in names and not ("Spider egg" in names),
+		"the library has the spider mother and the spiderling (eggs are part of her entry)",
+	)
 	var facts := "\n".join(lib[names.find("Spider mother")]["facts"])
 	check("Lays 4-6 eggs" in facts and "from wave 9" in facts, "her entry tells of the eggs and her wave")
 
@@ -1301,13 +1773,16 @@ func _wakeable_trees(f: Forester) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var w := game.world
 	for t: Vector2i in game.map.props:
-		if w.is_tree(t) and game.wrathwoods.chance(f.village, t) > 0.0 and w.tree_progress(t) == 0.0 \
-				and Vector2(t).distance_to(Vector2(f.camp.tile)) <= Config.FORESTER_SEARCH_RADIUS:
+		if (
+				w.is_tree(t) and game.wrathwoods.chance(f.village, t) > 0.0 and w.tree_progress(t) == 0.0
+				and Vector2(t).distance_to(Vector2(f.camp.tile)) <= Config.FORESTER_SEARCH_RADIUS
+		):
 			for n in MapData.neighbors4(t):
 				if w.pathing.is_walkable(n) and w.pathing.can_reach(f.village.center, n):
 					out.append(t)
 					break
-	out.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a).distance_to(Vector2(f.camp.tile)) < Vector2(b).distance_to(Vector2(f.camp.tile)))
+	out.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return Vector2(a).distance_to(Vector2(f.camp.tile)) < Vector2(b).distance_to(Vector2(f.camp.tile)))
 	return out
 
 
@@ -1334,14 +1809,33 @@ func _test_wrathwood() -> void:
 	var trees := game.wrathwoods
 	var v := game.player_village
 	var wave0: int = game.waves.wave
-	check(AttackData.find(&"fireball").category == Damage.Category.FIRE and AttackData.find(&"orb").category == Damage.Category.MAGICAL, "fire is a damage category of its own: fireballs do fire damage, orbs stay magical")
-	check(lt.resist.fire == 2.0 and lt.resist.projectile == 0.5 and ["crab", "siren", "leviathan", "octopus", "octopus_arm"].all(func(k: String) -> bool: return EnemyData.find(k).resist.fire == 0.5), "a wrathwood takes x2 fire and x0.5 projectiles; water monsters x0.5 fire")
-	check(int(lt.gold_on_kill) == 35 and int(lt.collect.materials) == 40 and int(lt.collect.gold) == 0 and int(lt.collect.food) == 0 and not lt.revivable, "35 gold a kill; its log: 40 building material, nothing else, and it can't be raised")
-	check(EnemyData.find(&"wrathwood").wave_mix == null and not Config.wave_composition(40).has("wrathwood"), "it never comes with a wave")
+	check(
+		AttackData.find(&"fireball").category == Damage.Category.FIRE
+		and AttackData.find(&"orb").category == Damage.Category.MAGICAL,
+		"fire is a damage category of its own: fireballs do fire damage, orbs stay magical",
+	)
+	var water_fire := func(k: String) -> bool: return EnemyData.find(k).resist.fire == 0.5
+	check(
+		lt.resist.fire == 2.0 and lt.resist.projectile == 0.5
+		and ["crab", "siren", "leviathan", "octopus", "octopus_arm"].all(water_fire),
+		"a wrathwood takes x2 fire and x0.5 projectiles; water monsters x0.5 fire",
+	)
+	check(
+		int(lt.gold_on_kill) == 35 and int(lt.collect.materials) == 40
+		and int(lt.collect.gold) == 0 and int(lt.collect.food) == 0 and not lt.revivable,
+		"35 gold a kill; its log: 40 building material, nothing else, and it can't be raised",
+	)
+	check(
+		EnemyData.find(&"wrathwood").wave_mix == null and not Config.wave_composition(40).has("wrathwood"),
+		"it never comes with a wave",
+	)
 	var art_ok := true
 	for a in ["unit_wrathwood", "unit_wrathwood_grip", "corpse_wrathwood"]:
 		art_ok = art_ok and ResourceLoader.exists("res://art/%s.svg" % a)
-	check(art_ok and Art.tex("unit_wrathwood").get_height() > Art.tex("unit_orc").get_height(), "art for it, its root grip and its log; it towers over an orc")
+	check(
+		art_ok and Art.tex("unit_wrathwood").get_height() > Art.tex("unit_orc").get_height(),
+		"art for it, its root grip and its log; it towers over an orc",
+	)
 	trees.allowed = true
 
 	# The odds.
@@ -1358,9 +1852,15 @@ func _test_wrathwood() -> void:
 		check(trees.chance(v, kinds["tree_dead"]) == 0.0, "a dead tree never, whatever was felled")
 	if kinds.has("tree_oak"):
 		trees.felled[v.id] = 20
-		check(is_equal_approx(trees.chance(v, kinds["tree_oak"]), 0.015 + 20 * float(cfg.remember)), "the forest remembers: +%s %% for each tree felled" % Library._n(float(cfg.remember) * 100.0))
+		check(
+			is_equal_approx(trees.chance(v, kinds["tree_oak"]), 0.015 + 20 * float(cfg.remember)),
+			"the forest remembers: +%s %% for each tree felled" % Library._n(float(cfg.remember) * 100.0),
+		)
 		trees.felled[v.id] = 1000
-		check(is_equal_approx(trees.chance(v, kinds["tree_oak"]), float(cfg.max_chance)), "at most %s %%" % Library._n(float(cfg.max_chance) * 100.0))
+		check(
+			is_equal_approx(trees.chance(v, kinds["tree_oak"]), float(cfg.max_chance)),
+			"at most %s %%" % Library._n(float(cfg.max_chance) * 100.0),
+		)
 	trees.felled[v.id] = 0
 	game.waves.wave = int(cfg.from_wave) - 1
 	check(not trees.may_wake(v), "none before wave %d" % int(cfg.from_wave))
@@ -1381,7 +1881,10 @@ func _test_wrathwood() -> void:
 	game.world._chopped[t1] = game.world.tree_chop_time(t1) - 0.05
 	_chop(f, t1)
 	await frames(10)
-	check(not game.world.is_tree(t1) and trees.of_village(v) == null and trees.felled[v.id] == 1, "a tree already chopped at falls as ever, and counts as felled (%d)" % trees.felled[v.id])
+	check(
+		not game.world.is_tree(t1) and trees.of_village(v) == null and trees.felled[v.id] == 1,
+		"a tree already chopped at falls as ever, and counts as felled (%d)" % trees.felled[v.id],
+	)
 
 	# The first blow on a fresh tree: it wakes.
 	var t0 := cands[0]
@@ -1392,35 +1895,62 @@ func _test_wrathwood() -> void:
 	await frames(3)
 	var e := trees.of_village(v)
 	var b := e.behavior as WrathwoodBehavior if e else null
-	check(e != null and e.grid_pos.distance_to(Vector2(t0)) < 0.01 and not game.world.is_tree(t0) and game.map.terrain[game.map.index(t0)] == MapData.Terrain.GRASS, "at the first blow the tree wakes: meadow where it stood, a wrathwood on it")
+	check(
+		e != null and e.grid_pos.distance_to(Vector2(t0)) < 0.01 and not game.world.is_tree(t0)
+		and game.map.terrain[game.map.index(t0)] == MapData.Terrain.GRASS,
+		"at the first blow the tree wakes: meadow where it stood, a wrathwood on it",
+	)
 	if e == null:
 		trees.always = false
 		return
-	check(b.forester == f and b.camp == f.camp and b.home == t0 and b.state == WrathwoodBehavior.State.WAKING, "it is after the forester and his camp; its old tile is its home")
+	check(
+		b.forester == f and b.camp == f.camp and b.home == t0 and b.state == WrathwoodBehavior.State.WAKING,
+		"it is after the forester and his camp; its old tile is its home",
+	)
 	check(e.wild() and game.waves._alive == alive0 and game.waves.enemies_left() == 0, "it counts for no wave")
-	check(logs.slice(n_logs).any(func(l: String) -> bool: return "woke up as a wrathwood" in l and f.label() in l), "logged: it woke up, and whom it is after")
-	check(e.fx.has(Enemy.FX_WAKE) and e.sprite.texture == Art.tex(art), "while it wakes it still looks like its tree (%s)" % art)
+	check(
+		logs.slice(n_logs).any(func(l: String) -> bool: return "woke up as a wrathwood" in l and f.label() in l),
+		"logged: it woke up, and whom it is after",
+	)
+	check(
+		e.fx.has(Enemy.FX_WAKE) and e.sprite.texture == Art.tex(art),
+		"while it wakes it still looks like its tree (%s)" % art,
+	)
 	check(f.state == Forester.State.GOING_HOME, "the forester runs")
-	check(absf(e.hp_scale - pow(Config.WAVE_HP_GROWTH, game.waves.wave - 1)) < 0.001 and not trees.may_wake(v), "as strong as the wave's enemies; one at a time")
+	check(
+		absf(e.hp_scale - pow(Config.WAVE_HP_GROWTH, game.waves.wave - 1)) < 0.001 and not trees.may_wake(v),
+		"as strong as the wave's enemies; one at a time",
+	)
 	var still := e.grid_pos
 	await wait(float(lt.wake_time) * 0.6)
 	check(e.grid_pos == still and absf(e.sprite.rotation) > 0.0, "it shudders where it stands while it wakes")
 	await require_until(func() -> bool: return b.state != WrathwoodBehavior.State.WAKING, 5.0)
 	await frames(2)
 	check(not e.fx.has(Enemy.FX_WAKE) and e.sprite.texture == Art.tex("unit_wrathwood"), "awake: out of its tree")
-	check(b.state == WrathwoodBehavior.State.CHASE or (b.state == WrathwoodBehavior.State.CAMP and not f.is_exposed()), "after the forester (or, him home already, his camp: state %d)" % b.state)
+	check(
+		b.state == WrathwoodBehavior.State.CHASE
+		or (b.state == WrathwoodBehavior.State.CAMP and not f.is_exposed()),
+		"after the forester (or, him home already, his camp: state %d)" % b.state,
+	)
 
 	# Chase, then the camp.
 	var camp := b.camp
 	await require_until(func() -> bool: return b.state != WrathwoodBehavior.State.CHASE, 90.0)
-	check(b.state == WrathwoodBehavior.State.CAMP and (not f.is_exposed() or f.dead), "the forester is home (or dead): it turns to his camp")
+	check(
+		b.state == WrathwoodBehavior.State.CAMP and (not f.is_exposed() or f.dead),
+		"the forester is home (or dead): it turns to his camp",
+	)
 	await require_until(func() -> bool: return camp.devastated, 120.0)
 	check(camp.devastated, "it smashes the camp (devastated)")
 	await frames(3)
 	check(b.state == WrathwoodBehavior.State.WANDER, "then it wanders about")
 	b.wander_left = 0.05
 	await require_until(func() -> bool: return b.state == WrathwoodBehavior.State.GUARD, 120.0)
-	check(b.state == WrathwoodBehavior.State.GUARD and e.grid_pos.distance_to(Vector2(t0)) < 0.1 and b.boost_left > 0.0, "back on its old tile it guards it, healing faster for a while")
+	check(
+		b.state == WrathwoodBehavior.State.GUARD
+		and e.grid_pos.distance_to(Vector2(t0)) < 0.1 and b.boost_left > 0.0,
+		"back on its old tile it guards it, healing faster for a while",
+	)
 
 	# Regrowth.
 	await wait(0.6)
@@ -1428,7 +1958,11 @@ func _test_wrathwood() -> void:
 	e.hp = e.max_hp * 0.5
 	await wait(1.0)
 	var gain := (e.hp - e.max_hp * 0.5) / e.max_hp
-	check(WrathwoodBehavior._trees_near(e, float(lt.regrow_radius)) and gain > 0.03 and gain < 0.06, "near trees it heals about %s %% of its HP a second (%.1f %%)" % [Library._n(float(lt.regrow) * 100.0), gain * 100.0])
+	check(
+		WrathwoodBehavior._trees_near(e, float(lt.regrow_radius)) and gain > 0.03 and gain < 0.06,
+		"near trees it heals about %s %% of its HP a second (%.1f %%)"
+		% [Library._n(float(lt.regrow) * 100.0), gain * 100.0],
+	)
 	b.boost_left = 5.0
 	e.hp = e.max_hp * 0.5
 	await wait(1.0)
@@ -1442,10 +1976,17 @@ func _test_wrathwood() -> void:
 	h.set_grid_pos(Vector2(t0) + Vector2(1.0, 0.5))
 	b._grip = 0.0
 	await frames(3)
-	check(b._held.has(h) and h.is_forced() and e.fx.has(Enemy.FX_GRIP) and e.fx.has(Enemy.FX_CAST) and e.sprite.texture == Art.tex("unit_wrathwood_grip"), "roots hold whoever is close (the hero) in place; it plunges its arms into the ground")
+	check(
+		b._held.has(h) and h.is_forced() and e.fx.has(Enemy.FX_GRIP) and e.fx.has(Enemy.FX_CAST)
+		and e.sprite.texture == Art.tex("unit_wrathwood_grip"),
+		"roots hold whoever is close (the hero) in place; it plunges its arms into the ground",
+	)
 	var hp0: float = h.hp
 	await wait(float(lt.grip_time) + 1.0)
-	check(b._foe == h and h.hp < hp0 and not b._held.has(h) and not e.fx.has(Enemy.FX_GRIP), "it fights the intruder in its territory; the roots let go after %s s" % lt.grip_time)
+	check(
+		b._foe == h and h.hp < hp0 and not b._held.has(h) and not e.fx.has(Enemy.FX_GRIP),
+		"it fights the intruder in its territory; the roots let go after %s s" % lt.grip_time,
+	)
 	h.set_grid_pos(Vector2(t0) + Vector2(float(lt.leash) + 3.0, 0.0))
 	await wait(0.5)
 	check(b._foe == null, "it doesn't follow beyond its leash")
@@ -1459,7 +2000,10 @@ func _test_wrathwood() -> void:
 	var by_fire := hp1 - e.hp
 	hp1 = e.hp
 	e.take_damage(10.0, null, Damage.Category.PROJECTILE)
-	check(is_equal_approx(by_fire, 20.0) and is_equal_approx(hp1 - e.hp, 5.0), "fire hurts it twice as much, arrows half")
+	check(
+		is_equal_approx(by_fire, 20.0) and is_equal_approx(hp1 - e.hp, 5.0),
+		"fire hurts it twice as much, arrows half",
+	)
 
 	# Killed: gold, a log, and quiet for a few waves.
 	var gold0 := int(v.economy.amount("gold"))
@@ -1475,14 +2019,24 @@ func _test_wrathwood() -> void:
 	for c in game.corpses.corpses:
 		if c.kind == "wrathwood":
 			log_corpse = c
-	check(int(v.economy.amount("gold")) - gold0 == EnemyData.find(&"wrathwood").scaled_gold_on_kill(), "killed: %d gold" % (int(v.economy.amount("gold")) - gold0))
+	check(
+		int(v.economy.amount("gold")) - gold0 == EnemyData.find(&"wrathwood").scaled_gold_on_kill(),
+		"killed: %d gold" % (int(v.economy.amount("gold")) - gold0),
+	)
 	check(log_corpse != null and not log_corpse.revivable, "it leaves a log of living wood no necromancer can raise")
-	check(trees.calm_until[v.id] == game.waves.wave + int(cfg.quiet_waves) and not trees.may_wake(v), "no other for %d waves" % int(cfg.quiet_waves))
+	check(
+		trees.calm_until[v.id] == game.waves.wave + int(cfg.quiet_waves) and not trees.may_wake(v),
+		"no other for %d waves" % int(cfg.quiet_waves),
+	)
 	var g := ensure_role("gatherer") as Gatherer
 	var res0 := [v.economy.amount("gold"), v.economy.amount("food"), v.economy.amount("materials")]
 	g.job.carried.assign(["wrathwood"])
 	g.job._deliver()
-	check(is_equal_approx(v.economy.amount("materials") - res0[2], float(lt.collect.materials)) and v.economy.amount("gold") == res0[0] and v.economy.amount("food") == res0[1], "brought home, the log pays 40 building material, no gold or food")
+	check(
+		is_equal_approx(v.economy.amount("materials") - res0[2], float(lt.collect.materials))
+		and v.economy.amount("gold") == res0[0] and v.economy.amount("food") == res0[1],
+		"brought home, the log pays 40 building material, no gold or food",
+	)
 	await clear_corpses()
 
 	# Debug: wake one now.
@@ -1501,7 +2055,10 @@ func _test_wrathwood() -> void:
 	var lib := Library.entries("enemies")
 	var names := lib.map(func(d: Dictionary) -> String: return d["name"])
 	var facts := "\n".join(lib[names.find("Wrathwood")]["facts"]) if names.has("Wrathwood") else ""
-	check("Never in a wave" in facts and "40 building material" in facts and "Takes 2 x fire damage" in facts, "the library has it, with its waking, its log and its fire weakness")
+	check(
+		"Never in a wave" in facts and "40 building material" in facts and "Takes 2 x fire damage" in facts,
+		"the library has it, with its waking, its log and its fire weakness",
+	)
 	trees.calm_until[v.id] = 0
 	trees.allowed = false
 	game.waves.wave = wave0
@@ -1522,12 +2079,12 @@ func _check_freed_killer(e: Enemy, v: Village) -> void:
 	(func() -> void: e.dismount(_freed_node(), true)).call()
 	OS.remove_logger(errors)
 	check(
-			errors.seen.is_empty() and counted == 1.0,
-			"a kill by someone freed since counts as 'other' (%s)" % str(errors.seen))
+		errors.seen.is_empty() and counted == 1.0,
+		"a kill by someone freed since counts as 'other' (%s)" % str(errors.seen))
 	check(is_equal_approx(lost, 1.0), "a mount takes a hit from someone freed since (%.1f HP)" % lost)
 	check(
-			not e.is_mounted() and game.stats.value(v.id, "kill_by.other") == others0 + 2.0,
-			"a mount slain by someone freed since falls and counts as 'other'")
+		not e.is_mounted() and game.stats.value(v.id, "kill_by.other") == others0 + 2.0,
+		"a mount slain by someone freed since falls and counts as 'other'")
 	kill(e)
 
 
@@ -1583,9 +2140,16 @@ func _test_vultures() -> void:
 	var w := game.waves
 	var vc := EnemyData.find(&"vulture") as VultureData
 	var sp := EnemyData.find(&"vulture") as VultureData
-	check(sp.flying and sp.own_way and sp.gold_on_kill == 2 and sp.collect.gold == 0 and sp.collect.food == 3 and sp.wave_mix == null, "a vulture: a flyer with its own way, 2 gold; its corpse 3 food, no gold; not in the wave mix")
+	check(
+		sp.flying and sp.own_way and sp.gold_on_kill == 2 and sp.collect.gold == 0
+		and sp.collect.food == 3 and sp.wave_mix == null,
+		"a vulture: a flyer with its own way, 2 gold; its corpse 3 food, no gold; not in the wave mix",
+	)
 	var s6: Scenario = load("res://scripts/scenarios/scenario_6.gd").new()
-	check(int(vc.from_wave) == 6 and w.vultures_from == 6 and s6.vultures_from_wave == 4, "vultures from wave 6 (scenario 6: from wave 4)")
+	check(
+		int(vc.from_wave) == 6 and w.vultures_from == 6 and s6.vultures_from_wave == 4,
+		"vultures from wave 6 (scenario 6: from wave 4)",
+	)
 	# Packs: one per per_corpses edible corpses at the wave's start, at most max_packs.
 	var spot := Vector2(road_out(12))
 	var lay := func(n: int, kind: String = "goblin") -> void:
@@ -1603,8 +2167,14 @@ func _test_vultures() -> void:
 		packs[e["pack"]] = true
 	var edge_ok := one.all(func(e: Dictionary) -> bool:
 		var t: Vector2i = e["spawn"]
-		return e["kind"] == "vulture" and (t.x == 0 or t.y == 0 or t.x == game.map.size - 1 or t.y == game.map.size - 1))
-	check(none.is_empty() and early.is_empty() and packs.size() == 1 and one.size() >= int(vc.birds.x) and one.size() <= int(vc.birds.y) and edge_ok, "4 edible corpses (vultures' and the log don't count): none; 5: one pack of %d at the map's edge; none before wave 6" % one.size())
+		var on_edge := t.x == 0 or t.y == 0 or t.x == game.map.size - 1 or t.y == game.map.size - 1
+		return e["kind"] == "vulture" and on_edge)
+	check(
+		none.is_empty() and early.is_empty() and packs.size() == 1
+		and one.size() >= int(vc.birds.x) and one.size() <= int(vc.birds.y) and edge_ok,
+		"4 edible corpses (vultures' and the log don't count): none;"
+		+ " 5: one pack of %d at the map's edge; none before wave 6" % one.size(),
+	)
 	lay.call(20)
 	packs.clear()
 	for e in w._vulture_packs(6, 1.0):
@@ -1629,8 +2199,18 @@ func _test_vultures() -> void:
 	var way := pathing.sky_path(edge, Vector2i(spot.round()))
 	var way_ok := way.size() > 1
 	for p in way:
-		way_ok = way_ok and pathing.sky_open(Vector2i(p.round())) and game.map.get_terrain(Vector2i(p.round())) != MapData.Terrain.MOUNTAIN
-	check((deep.x < 0 or pathing.sky_open(deep)) and (wood.x < 0 or pathing.sky_open(wood)) and (rock.x < 0 or not pathing.sky_open(rock)) and way_ok, "vultures fly over open land, forest and deep water, never mountains (a way of %d tiles from the edge)" % way.size())
+		way_ok = (
+				way_ok and pathing.sky_open(Vector2i(p.round()))
+				and game.map.get_terrain(Vector2i(p.round())) != MapData.Terrain.MOUNTAIN
+		)
+	check(
+		(deep.x < 0 or pathing.sky_open(deep))
+		and (wood.x < 0 or pathing.sky_open(wood))
+		and (rock.x < 0 or not pathing.sky_open(rock))
+		and way_ok,
+		"vultures fly over open land, forest and deep water, never mountains (a way of %d tiles from the edge)"
+		% way.size(),
+	)
 	# Flying in, landing, eating.
 	var meal := game.corpses.spawn("goblin", w.wave, spot)
 	var v := spawn("vulture", Vector2(edge))
@@ -1639,22 +2219,39 @@ func _test_vultures() -> void:
 	var alive0: int = w.enemies_left()
 	check(vb != null and v.flies() and not _is_landed(v), "a vulture flies")
 	var landed := await wait_until(func() -> bool: return _is_landed(v) or v.dead, 90.0)
-	check(landed and _is_landed(v) and not v.flies() and v.grid_pos.distance_to(meal.grid_pos) < 0.8 and vb.pack.target == meal, "it flies to the corpse and lands on it: a ground target now")
+	check(
+		landed and _is_landed(v) and not v.flies()
+		and v.grid_pos.distance_to(meal.grid_pos) < 0.8 and vb.pack.target == meal,
+		"it flies to the corpse and lands on it: a ground target now",
+	)
 	var base_hp := v.max_hp
 	vb.finish_meal(v, 0.9)
-	check(vb.meals == 1 and absf(v.max_hp - base_hp * 1.25) < 0.01 and absf(v.power - 1.25) < 0.01 and game.corpses.corpses.has(meal), "a meal: +25 %% HP and damage; this time the corpse stays (%d meals, %.1f HP)" % [vb.meals, v.max_hp])
+	check(
+		vb.meals == 1 and absf(v.max_hp - base_hp * 1.25) < 0.01
+		and absf(v.power - 1.25) < 0.01 and game.corpses.corpses.has(meal),
+		"a meal: +25 %% HP and damage; this time the corpse stays (%d meals, %.1f HP)" % [vb.meals, v.max_hp],
+	)
 	for i in 6:
 		vb.finish_meal(v, 0.9)
-	check(vb.meals == int(vc.max_meals) and absf(v.max_hp - base_hp * 2.0) < 0.01 and absf(v.power - 2.0) < 0.01, "at most %d meals: twice as strong (%.1f HP)" % [int(vc.max_meals), v.max_hp])
+	check(
+		vb.meals == int(vc.max_meals) and absf(v.max_hp - base_hp * 2.0) < 0.01 and absf(v.power - 2.0) < 0.01,
+		"at most %d meals: twice as strong (%.1f HP)" % [int(vc.max_meals), v.max_hp],
+	)
 	vb.finish_meal(v, 0.1)
 	await frames(3)
-	check(not is_instance_valid(meal) or not game.corpses.corpses.has(meal), "after a meal the corpse may be gone (vanish_chance)")
+	check(
+		not is_instance_valid(meal) or not game.corpses.corpses.has(meal),
+		"after a meal the corpse may be gone (vanish_chance)",
+	)
 	await frames(5)
 	check(not _is_landed(v), "nothing left to eat: it takes off")
 	# Hurt by a tower it flees; hurt by one of ours in the field it turns on them.
 	var tw: Tower = game.world.towers()[0]
 	vb.on_damaged(v, tw)
-	check(vb._flee_until > game.clock and vb._flee_to.distance_to(tw.act_center()) >= tw.range_tiles(), "shot at by a tower it flees out of its range")
+	check(
+		vb._flee_until > game.clock and vb._flee_to.distance_to(tw.act_center()) >= tw.range_tiles(),
+		"shot at by a tower it flees out of its range",
+	)
 	vb._flee_until = -INF
 	# Benched: out of it.
 	game.hero.add_to_group(Groups.MELEE_DEFENDERS)
@@ -1668,9 +2265,16 @@ func _test_vultures() -> void:
 	v.killed.connect(func(_e: Enemy) -> void: how.append("killed"))
 	v.vanished.connect(func(_e: Enemy) -> void: how.append("vanished"))
 	var seen := [v]
-	var gone := await wait_until(func() -> bool: return not is_instance_valid(seen[0]) or (seen[0] as Enemy).dead, float(vc.search_time) + 120.0)
+	var gone := await wait_until(
+		func() -> bool: return not is_instance_valid(seen[0]) or (seen[0] as Enemy).dead,
+		float(vc.search_time) + 120.0,
+	)
 	await frames(2)
-	check(gone and how == ["vanished"] and w.enemies_left() == alive0 - 1 and game.corpses.corpses.is_empty(), "with nothing left it searches, then flies off the map: gone, not killed (no gold), no corpse (%s)" % str(how))
+	check(
+		gone and how == ["vanished"] and w.enemies_left() == alive0 - 1 and game.corpses.corpses.is_empty(),
+		"with nothing left it searches, then flies off the map: gone, not killed (no gold), no corpse (%s)"
+		% str(how),
+	)
 	# Killed: a corpse vultures never eat; a necromancer raises it, and it is a vulture again.
 	var v2 := spawn("vulture", spot)
 	kill(v2, game.hero)
@@ -1679,12 +2283,19 @@ func _test_vultures() -> void:
 	for c in game.corpses.corpses:
 		if c.kind == "vulture":
 			vc2 = c
-	check(vc2 != null and not VulturePack.edible(vc2, v2.data() as VultureData), "a dead vulture leaves a corpse that vultures never eat")
+	check(
+		vc2 != null and not VulturePack.edible(vc2, v2.data() as VultureData),
+		"a dead vulture leaves a corpse that vultures never eat",
+	)
 	var nec := spawn("necromancer", spot + Vector2(0.5, 0.0))
 	var risen := w.raise_corpse(vc2, nec)
 	kill(nec)
 	await frames(3)
-	check(risen != null and risen.is_raised() and risen.behavior is VultureBehavior and (risen.behavior as VultureBehavior).pack != null, "raised, it is a vulture with a pack of its own")
+	check(
+		risen != null and risen.is_raised() and risen.behavior is VultureBehavior
+		and (risen.behavior as VultureBehavior).pack != null,
+		"raised, it is a vulture with a pack of its own",
+	)
 	kill(risen)
 	await frames(2)
 	# A pack outlives its birds: one freed, the other still counts and keeps its place.
@@ -1708,7 +2319,11 @@ func _test_vultures() -> void:
 	var n_logs := logs.size()
 	vb3.finish_meal(v3, 0.1)
 	await frames(2)
-	check(VulturePack.edible(fallen, v3.data() as VultureData) == false and logs.slice(n_logs).any(func(l: String) -> bool: return "eaten one of the fallen" in l), "the fallen are edible: an eaten one is lost (logged)")
+	check(
+		VulturePack.edible(fallen, v3.data() as VultureData) == false
+		and logs.slice(n_logs).any(func(l: String) -> bool: return "eaten one of the fallen" in l),
+		"the fallen are edible: an eaten one is lost (logged)",
+	)
 	kill(v3)
 	await clear_enemies()
 	await clear_corpses()
@@ -1735,12 +2350,42 @@ func _test_riders() -> void:
 		for k in ["wolf", "goblin_raider"]:
 			if not first.has(k) and Config.wave_composition(n).has(k):
 				first[k] = n
-	check(first.get("wolf", 0) == 5 and first.get("goblin_raider", 0) == 7 and first["goblin_raider"] - first["wolf"] >= 2, "wolves join from wave 5, goblin raiders from wave 7 (two waves later)")
-	check(is_equal_approx(EnemyData.find(&"goblin_raider").wave_mix.share, 0.5 * EnemyData.find(&"orc").wave_mix.share) and EnemyData.find(&"goblin_raider").wave_mix.max_count == 0, "the raider's share is half the orc's, no cap")
-	check(EnemyData.find(&"wolf").resist.holy == 1.0 and EnemyData.find(&"horse").resist.holy == 1.0 and not EnemyData.find(&"wolf").unholy, "the wolf and the horse are animals: holy x1")
-	check(EnemyData.find(&"wolf").collect.gold == 0 and EnemyData.find(&"wolf").collect.food > 0 and EnemyData.find(&"horse").collect.gold == 0 and EnemyData.find(&"horse").collect.food > EnemyData.find(&"wolf").collect.food, "corpses: a wolf's and a horse's give food, no gold (a horse more)")
-	check(EnemyData.find(&"goblin_raider").gold_on_kill < EnemyData.find(&"goblin").gold_on_kill and EnemyData.find(&"goblin_raider").gold_on_kill > EnemyData.find(&"rat").gold_on_kill and EnemyData.find(&"legion_cavalry").gold_on_kill == EnemyData.find(&"goblin_raider").gold_on_kill, "a mount's kill gold: below a goblin's, above a rat's")
-	check(EnemyData.find(&"wolf").speed > EnemyData.find(&"goblin").speed and EnemyData.find(&"wolf").speed < EnemyData.find(&"rat").speed and EnemyData.find(&"goblin_raider").speed > EnemyData.find(&"wolf").speed, "speeds: goblin < wolf < raider, wolf < rat")
+	check(
+		first.get("wolf", 0) == 5 and first.get("goblin_raider", 0) == 7
+		and first["goblin_raider"] - first["wolf"] >= 2,
+		"wolves join from wave 5, goblin raiders from wave 7 (two waves later)",
+	)
+	check(
+		is_equal_approx(
+			EnemyData.find(&"goblin_raider").wave_mix.share,
+			0.5 * EnemyData.find(&"orc").wave_mix.share,
+		)
+		and EnemyData.find(&"goblin_raider").wave_mix.max_count == 0,
+		"the raider's share is half the orc's, no cap",
+	)
+	check(
+		EnemyData.find(&"wolf").resist.holy == 1.0
+		and EnemyData.find(&"horse").resist.holy == 1.0 and not EnemyData.find(&"wolf").unholy,
+		"the wolf and the horse are animals: holy x1",
+	)
+	check(
+		EnemyData.find(&"wolf").collect.gold == 0 and EnemyData.find(&"wolf").collect.food > 0
+		and EnemyData.find(&"horse").collect.gold == 0
+		and EnemyData.find(&"horse").collect.food > EnemyData.find(&"wolf").collect.food,
+		"corpses: a wolf's and a horse's give food, no gold (a horse more)",
+	)
+	check(
+		EnemyData.find(&"goblin_raider").gold_on_kill < EnemyData.find(&"goblin").gold_on_kill
+		and EnemyData.find(&"goblin_raider").gold_on_kill > EnemyData.find(&"rat").gold_on_kill
+		and EnemyData.find(&"legion_cavalry").gold_on_kill == EnemyData.find(&"goblin_raider").gold_on_kill,
+		"a mount's kill gold: below a goblin's, above a rat's",
+	)
+	check(
+		EnemyData.find(&"wolf").speed > EnemyData.find(&"goblin").speed
+		and EnemyData.find(&"wolf").speed < EnemyData.find(&"rat").speed
+		and EnemyData.find(&"goblin_raider").speed > EnemyData.find(&"wolf").speed,
+		"speeds: goblin < wolf < raider, wolf < rat",
+	)
 	# Packs: a share's wolves come in packs of 2-3 from one spawn, a lone one gets a second.
 	var sp0 := game.map.edge_spawns[0]
 	var lone: Array = [w._spec("goblin", sp0, 1.0, v), w._spec("wolf", sp0, 1.0, v), w._spec("goblin", sp0, 1.0, v)]
@@ -1765,15 +2410,28 @@ func _test_riders() -> void:
 			i += n
 		else:
 			i += 1
-	check(packs.reduce(func(a: int, b: int) -> int: return a + b, 0) == 7 and packs.all(func(n: int) -> bool: return n >= 2 and n <= 4) and same_spawn, "7 wolves: packs of 2-3 (%s), each from one spawn, a moment apart" % str(packs))
+	check(
+		packs.reduce(func(a: int, b: int) -> int: return a + b, 0) == 7
+		and packs.all(func(n: int) -> bool: return n >= 2 and n <= 4) and same_spawn,
+		"7 wolves: packs of 2-3 (%s), each from one spawn, a moment apart" % str(packs),
+	)
 	# A goblin raider: its mount takes every hit, none carries over.
 	var at := Vector2(road_out(10))
 	var r := spawn("goblin_raider", at)
-	check(r.is_mounted() and r.mount.animal == "wolf" and is_equal_approx(r.mount_hp(), (EnemyData.find(&"goblin_raider") as MountedData).mount_hp) and r.hp == r.max_hp and is_equal_approx(r.max_hp, EnemyData.find(&"goblin").hp), "a goblin raider rides a wolf (%.0f HP), the goblin's %.0f HP whole" % [r.mount_hp(), r.max_hp])
+	check(
+		r.is_mounted() and r.mount.animal == "wolf"
+		and is_equal_approx(r.mount_hp(), (EnemyData.find(&"goblin_raider") as MountedData).mount_hp)
+		and r.hp == r.max_hp and is_equal_approx(r.max_hp, EnemyData.find(&"goblin").hp),
+		"a goblin raider rides a wolf (%.0f HP), the goblin's %.0f HP whole" % [r.mount_hp(), r.max_hp],
+	)
 	var ar := MilitaryUnit.new("archer")
 	ar.village = v
 	Combat.hit(game, ar, r, 10.0, null, r.hit_point())
-	check(is_equal_approx(r.mount_hp(), (EnemyData.find(&"goblin_raider") as MountedData).mount_hp - 10.0) and r.hp == r.max_hp, "an arrow hits the wolf, not the goblin")
+	check(
+		is_equal_approx(r.mount_hp(), (EnemyData.find(&"goblin_raider") as MountedData).mount_hp - 10.0)
+		and r.hp == r.max_hp,
+		"an arrow hits the wolf, not the goblin",
+	)
 	var acolyte := MilitaryUnit.new("acolyte")
 	acolyte.village = v
 	var mh := r.mount_hp()
@@ -1782,13 +2440,36 @@ func _test_riders() -> void:
 	var gold0 := game.economy.amount("gold")
 	var kills0 := game.stats.value(v.id, "kill.goblin_raider")
 	r.take_damage(1e9, game.hero, Damage.Category.PROJECTILE)
-	var kill_gold := int(game.economy.amount("gold") - gold0)  # (paid at once, with any kill-gold relic or advancement; read before other income comes in)
-	check(not r.dead and r.kind == "goblin" and not r.is_mounted() and r.hp == r.max_hp and r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior), "a deadly blow kills only the wolf: the goblin fights on, unhurt (%s)" % r.label())
-	check(is_equal_approx(r.speed / EnemyData.find(&"goblin").scaled_speed(), clampf(r.speed / EnemyData.find(&"goblin").scaled_speed(), 0.9, 1.1)), "on foot it walks at a goblin's speed (%.2f)" % r.speed)
-	r.speed = 0.0  # (it stands where the bot put it)
+	# Paid at once, with any kill-gold relic or advancement; read before other income comes in
+	var kill_gold := int(game.economy.amount("gold") - gold0)
+	check(
+		not r.dead and r.kind == "goblin" and not r.is_mounted()
+		and r.hp == r.max_hp and r.behavior is MeleeBehavior
+		and not (r.behavior is MountedBehavior),
+		"a deadly blow kills only the wolf: the goblin fights on, unhurt (%s)" % r.label(),
+	)
+	check(
+		is_equal_approx(
+			r.speed / EnemyData.find(&"goblin").scaled_speed(),
+			clampf(r.speed / EnemyData.find(&"goblin").scaled_speed(), 0.9, 1.1),
+		),
+		"on foot it walks at a goblin's speed (%.2f)" % r.speed,
+	)
+	# It stands where the bot put it
+	r.speed = 0.0
 	await frames(2)
 	var wolf_corpse := game.corpses.corpses.filter(func(c: Corpse) -> bool: return c.kind == "wolf")
-	check(wolf_corpse.size() == 1 and wolf_corpse[0].grid_pos.distance_to(r.grid_pos) < 0.6 and kill_gold == v.kill_gold(EnemyData.find(&"goblin_raider").scaled_gold_on_kill()), "the wolf leaves its corpse where it fell and pays %d gold (%d wolf corpses, %.1f tiles off, %d gold)" % [v.kill_gold(EnemyData.find(&"goblin_raider").scaled_gold_on_kill()), wolf_corpse.size(), wolf_corpse[0].grid_pos.distance_to(r.grid_pos) if not wolf_corpse.is_empty() else -1.0, kill_gold])
+	check(
+		wolf_corpse.size() == 1 and wolf_corpse[0].grid_pos.distance_to(r.grid_pos) < 0.6
+		and kill_gold == v.kill_gold(EnemyData.find(&"goblin_raider").scaled_gold_on_kill()),
+		"the wolf leaves its corpse where it fell and pays %d gold (%d wolf corpses, %.1f tiles off, %d gold)"
+		% [
+			v.kill_gold(EnemyData.find(&"goblin_raider").scaled_gold_on_kill()),
+			wolf_corpse.size(),
+			wolf_corpse[0].grid_pos.distance_to(r.grid_pos) if not wolf_corpse.is_empty() else -1.0,
+			kill_gold,
+		],
+	)
 	check(game.stats.value(v.id, "kill.goblin_raider") == kills0 + 1.0, "the mount counts as a raider killed")
 	kill(r)
 	await frames(2)
@@ -1799,7 +2480,12 @@ func _test_riders() -> void:
 	var by_hero0 := game.stats.value(v.id, "kill_by.hero")
 	var hero_kills0 := game.stats.value(v.id, "hero.kills")
 	rh.take_damage(1e9, game.hero, Damage.Category.MELEE)
-	check(not rh.dead and not rh.is_mounted() and rh.killer == null and game.stats.value(v.id, "kill_by.hero") == by_hero0 + 1.0 and game.stats.value(v.id, "hero.kills") == hero_kills0 + 1.0, "a mount the hero kills counts as the hero's kill; the rider has no killer yet")
+	check(
+		not rh.dead and not rh.is_mounted() and rh.killer == null
+		and game.stats.value(v.id, "kill_by.hero") == by_hero0 + 1.0
+		and game.stats.value(v.id, "hero.kills") == hero_kills0 + 1.0,
+		"a mount the hero kills counts as the hero's kill; the rider has no killer yet",
+	)
 	kill(rh)
 	await frames(2)
 	await clear_corpses()
@@ -1813,7 +2499,12 @@ func _test_riders() -> void:
 	r2.mount.charge_ready = true
 	mh = r2.mount_hp()
 	Combat.hit(game, hb, r2, 4.0, null, r2.hit_point())
-	check(is_equal_approx(mh - r2.mount_hp(), 4.0 * MilitaryData.find(&"halberdier").vs_mounted) and r2.mount.halt_left > 0.0 and not r2.mount.charge_ready, "a halberdier does x%s to a mount, halts it and breaks its charge" % str(MilitaryData.find(&"halberdier").vs_mounted))
+	check(
+		is_equal_approx(mh - r2.mount_hp(), 4.0 * MilitaryData.find(&"halberdier").vs_mounted)
+		and r2.mount.halt_left > 0.0 and not r2.mount.charge_ready,
+		"a halberdier does x%s to a mount, halts it and breaks its charge"
+		% str(MilitaryData.find(&"halberdier").vs_mounted),
+	)
 	# Riding off its road (a hunt): on foot it goes back to its road, so the
 	# end of where it rode never counts as reaching the village.
 	var chase_end := at + Vector2(2.0, 2.0)
@@ -1821,12 +2512,25 @@ func _test_riders() -> void:
 	var raider_data := r2.data()
 	r2.dismount(null, true)
 	# Enemy.data() is kept when the kind is set: it follows the change.
-	check(raider_data == EnemyData.find(&"goblin_raider") and r2.kind == &"goblin" and r2.data() == EnemyData.find(&"goblin") and is_equal_approx(r2.max_hp, EnemyData.find(&"goblin").scaled_hp() * r2.hp_scale), "its data follows its kind: a goblin's on foot (%s)" % str(r2.data()))
+	check(
+		raider_data == EnemyData.find(&"goblin_raider") and r2.kind == &"goblin"
+		and r2.data() == EnemyData.find(&"goblin")
+		and is_equal_approx(r2.max_hp, EnemyData.find(&"goblin").scaled_hp() * r2.hp_scale),
+		"its data follows its kind: a goblin's on foot (%s)" % str(r2.data()),
+	)
 	var foot_end: Vector2 = r2.path[r2.path.size() - 1] if not r2.path.is_empty() else chase_end
-	check(foot_end.distance_to(chase_end) > 0.5 and game.world.pathing.enemy_distance(Vector2i(foot_end.round()), -1) == 0, "unhorsed off its road, the goblin heads back along its road to the village (path ends at %s)" % str(foot_end))
+	check(
+		foot_end.distance_to(chase_end) > 0.5
+		and game.world.pathing.enemy_distance(Vector2i(foot_end.round()), -1) == 0,
+		"unhorsed off its road, the goblin heads back along its road to the village (path ends at %s)"
+		% str(foot_end),
+	)
 	var h0 := r2.hp
 	Combat.hit(game, hb, r2, 4.0, null, r2.hit_point())
-	check(is_equal_approx(h0 - r2.hp, 4.0 * EnemyData.find(&"goblin").resist.melee), "but only x1 to the goblin on foot")
+	check(
+		is_equal_approx(h0 - r2.hp, 4.0 * EnemyData.find(&"goblin").resist.melee),
+		"but only x1 to the goblin on foot",
+	)
 	kill(r2)
 	await frames(2)
 	await clear_corpses()
@@ -1834,7 +2538,10 @@ func _test_riders() -> void:
 	so.unit = MilitaryUnit.new("halberdier")
 	var so2: Soldier = load("res://scripts/units/soldier.gd").new()
 	so2.unit = MilitaryUnit.new("shield_bearer")
-	check(MountedBehavior.breaks_charge(so) and not MountedBehavior.breaks_charge(so2), "a halberdier breaks charges, a shield bearer doesn't")
+	check(
+		MountedBehavior.breaks_charge(so) and not MountedBehavior.breaks_charge(so2),
+		"a halberdier breaks charges, a shield bearer doesn't",
+	)
 	so.free()
 	so2.free()
 	# The charge: after charge_distance tiles ridden without a fight, x charge_x on the first blow.
@@ -1844,7 +2551,7 @@ func _test_riders() -> void:
 	hero.hp = 5000.0
 	var spot := Vector2(road_out(16))
 	hero.set_grid_pos(spot)
-	# (Nobody else outside: it hunts anyone, and a gatherer out for loot would be its prey instead.)
+	# Nobody else outside: it hunts anyone, and a gatherer out for loot would be its prey instead.
 	var homebound: Array = v.population.civilians.duplicate()
 	for c: Civilian in homebound:
 		if not c.at_home:
@@ -1853,12 +2560,26 @@ func _test_riders() -> void:
 	var r3 := spawn("goblin_raider", spot + Vector2(0.0, 0.0), 1.0, true)
 	r3.set_grid_pos(Vector2(road_out(10)))
 	var rb := r3.behavior as MountedBehavior
-	var hunted := await wait_until(func() -> bool: return rb.state == MountedBehavior.State.HUNT and rb._prey == hero, 10.0)
+	var hunted := await wait_until(
+		func() -> bool: return rb.state == MountedBehavior.State.HUNT and rb._prey == hero,
+		10.0,
+	)
 	var hit := await wait_until(func() -> bool: return hero.hp < 5000.0, 20.0)
-	check(hunted and hit and is_equal_approx(5000.0 - hero.hp, EnemyData.find(&"goblin_raider").scaled_damage() * Config.MOUNTED_CHARGE_X), "it rides at the hero and charges: x%s on the first blow (%.1f)" % [str(Config.MOUNTED_CHARGE_X), 5000.0 - hero.hp])
+	check(
+		hunted and hit
+		and is_equal_approx(
+			5000.0 - hero.hp,
+			EnemyData.find(&"goblin_raider").scaled_damage() * Config.MOUNTED_CHARGE_X,
+		),
+		"it rides at the hero and charges: x%s on the first blow (%.1f)"
+		% [str(Config.MOUNTED_CHARGE_X), 5000.0 - hero.hp],
+	)
 	var hp1 := hero.hp
 	await require_until(func() -> bool: return hero.hp < hp1, 5.0)
-	check(is_equal_approx(hp1 - hero.hp, EnemyData.find(&"goblin_raider").scaled_damage()), "the next blow, standing: no charge (%.1f)" % (hp1 - hero.hp))
+	check(
+		is_equal_approx(hp1 - hero.hp, EnemyData.find(&"goblin_raider").scaled_damage()),
+		"the next blow, standing: no charge (%.1f)" % (hp1 - hero.hp),
+	)
 	for c: Civilian in homebound:
 		if is_instance_valid(c):
 			c.set_process(true)
@@ -1874,7 +2595,10 @@ func _test_riders() -> void:
 	check(rb._find_prey(r3) == vic, "a raider hunts a villager outside")
 	var cav := spawn("legion_cavalry", r3.grid_pos + Vector2(0.0, 1.0))
 	var cb := cav.behavior as MountedBehavior
-	check(cav.is_mounted() and cav.mount.animal == "horse" and cb._find_prey(cav) == null, "Legion cavalry leaves villagers be")
+	check(
+		cav.is_mounted() and cav.mount.animal == "horse" and cb._find_prey(cav) == null,
+		"Legion cavalry leaves villagers be",
+	)
 	hero.add_to_group(Groups.MELEE_DEFENDERS)
 	hero.set_grid_pos(cav.grid_pos + Vector2(1.0, 0.0))
 	check(cb._find_prey(cav) == hero, "but rides at the hero")
@@ -1886,8 +2610,13 @@ func _test_riders() -> void:
 	cb.leave_be(cav, vic, -1.0)
 	cb.leave_be(cav, hero, 5.0)
 	check(cb.skip_count() == 3, "a rider leaves be whom it can't get at")
-	await wait(0.4)  # A search or two: it thinks every 0.25 s.
-	check(cb.state != MountedBehavior.State.HUNT and cb.skip_count() == 1, "it doesn't ride at the hero it leaves be, and forgets the skips that ran out or whose target is gone (%d kept)" % cb.skip_count())
+	# A search or two: it thinks every 0.25 s.
+	await wait(0.4)
+	check(
+		cb.state != MountedBehavior.State.HUNT and cb.skip_count() == 1,
+		"it doesn't ride at the hero it leaves be, and forgets the skips that ran out or whose target is gone"
+		+ " (%d kept)" % cb.skip_count(),
+	)
 	hero.remove_from_group(Groups.MELEE_DEFENDERS)
 	hero.set_grid_pos(Vector2(v.center))
 	vic.at_home = true
@@ -1902,7 +2631,8 @@ func _test_riders() -> void:
 	await frames(2)
 	await clear_corpses()
 	# Circling: mounted it never breaks in; it rides round the village, then gets off at a gate.
-	_mend_walls(v)  # (earlier tests left some broken: a breach it would ride through)
+	# Earlier tests left some broken: a breach it would ride through
+	_mend_walls(v)
 	var r4 := spawn("goblin_raider", Vector2(road_out(12)), 1.0, true)
 	var b4 := r4.behavior as MountedBehavior
 	var circled := await wait_until(func() -> bool: return b4.state == MountedBehavior.State.CIRCLE, 30.0)
@@ -1912,11 +2642,18 @@ func _test_riders() -> void:
 		inside = inside or v.rect.has_point(r4.current_tile()) or r4.is_sieging()
 		await get_tree().process_frame
 		t += get_process_delta_time()
-	check(circled and not inside and Hero.rect_distance(v.rect, r4.grid_pos) <= Config.MOUNTED_APPROACH + 1.5, "mounted it circles the village and never breaks in")
+	check(
+		circled and not inside and Hero.rect_distance(v.rect, r4.grid_pos) <= Config.MOUNTED_APPROACH + 1.5,
+		"mounted it circles the village and never breaks in",
+	)
 	gold0 = game.economy.amount("gold")
 	b4._calm = Config.MOUNTED_CIRCLE_TIME
 	var off := await wait_until(func() -> bool: return not r4.is_mounted(), 40.0)
-	check(off and r4.kind == "goblin" and game.corpses.corpses.is_empty() and game.economy.amount("gold") == gold0, "after %s s without a fight it gets off at a gate: no corpse, no gold, a goblin on foot" % str(Config.MOUNTED_CIRCLE_TIME))
+	check(
+		off and r4.kind == "goblin" and game.corpses.corpses.is_empty() and game.economy.amount("gold") == gold0,
+		"after %s s without a fight it gets off at a gate: no corpse, no gold, a goblin on foot"
+		% str(Config.MOUNTED_CIRCLE_TIME),
+	)
 	var broke := await wait_until(when_gone(r4, func(x: Object) -> bool: return x.is_sieging() or x.dead), 20.0)
 	check(broke, "and breaks in on foot")
 	await clear_enemies()
@@ -1926,7 +2663,8 @@ func _test_riders() -> void:
 	gate_b.take_damage(1e9, null)
 	game.siege.mark_stale(v, true)
 	var huts0 := v.intact_huts().size()
-	game.siege.raid_hut_weight = 1.0  # (a hut, not the town hall: the coin flip is siege_bot's)
+	# A hut, not the town hall: the coin flip is siege_bot's
+	game.siege.raid_hut_weight = 1.0
 	var r5 := spawn("goblin_raider", Vector2(road_out(12)), 1.0, true)
 	var b5 := r5.behavior as MountedBehavior
 	var rode_in := await wait_until(func() -> bool: return b5.state == MountedBehavior.State.IN, 40.0)
@@ -1953,7 +2691,11 @@ func _test_riders() -> void:
 	wf.dead = true
 	wf.remove_from_group(Groups.ENEMIES)
 	game.on_enemy_reached_gate(wf)
-	check(game.population.count() == people - 1 and (victim.dead or not is_instance_valid(victim)) and hut.is_intact(), "a wolf through the gate kills a villager in their hut; the hut stands")
+	check(
+		game.population.count() == people - 1 and (victim.dead or not is_instance_valid(victim))
+		and hut.is_intact(),
+		"a wolf through the gate kills a villager in their hut; the hut stands",
+	)
 	w._enemy_gone(wf)
 	wf.queue_free()
 	await frames(2)
@@ -1963,13 +2705,21 @@ func _test_riders() -> void:
 	var uw := w.raise_corpse(wc, nec)
 	var hp_w := uw.hp
 	uw.take_damage(4.0, null, Damage.Category.HOLY)
-	check(uw.kind == "wolf" and uw.is_raised() and uw.is_unholy() and is_equal_approx(hp_w - uw.hp, 8.0 * sun_holy()), "a raised wolf is an undead wolf: unholy, x2 holy damage")
+	check(
+		uw.kind == "wolf" and uw.is_raised() and uw.is_unholy() and is_equal_approx(hp_w - uw.hp, 8.0 * sun_holy()),
+		"a raised wolf is an undead wolf: unholy, x2 holy damage",
+	)
 	kill(uw)
 	var hc := game.corpses.spawn("horse", w.wave, Vector2(road_out(18)))
 	var uh := w.raise_corpse(hc, nec)
-	check(uh.kind == "horse" and uh.behavior is FleeBehavior and uh.is_raised() and float(EnemyData.find(&"horse").damage) == 0.0, "a raised horse is an undead horse that never fights")
+	check(
+		uh.kind == "horse" and uh.behavior is FleeBehavior and uh.is_raised()
+		and float(EnemyData.find(&"horse").damage) == 0.0,
+		"a raised horse is an undead horse that never fights",
+	)
 	if not is_instance_valid(vic) or vic.dead:
-		vic = ensure_role("gatherer")  # (a raid above may have burned their hut)
+		# A raid above may have burned their hut
+		vic = ensure_role("gatherer")
 	vic.set_process(false)
 	vic.at_home = false
 	vic.visible = true
@@ -1977,7 +2727,10 @@ func _test_riders() -> void:
 	vic.set_grid_pos(uh.grid_pos + Vector2(0.5, 0.0))
 	var start := uh.grid_pos
 	await wait(4.0)
-	check(vic.hp == vhp and uh.grid_pos.distance_to(start) > 1.0, "it bolts (%.1f tiles) and bites nobody" % uh.grid_pos.distance_to(start))
+	check(
+		vic.hp == vhp and uh.grid_pos.distance_to(start) > 1.0,
+		"it bolts (%.1f tiles) and bites nobody" % uh.grid_pos.distance_to(start),
+	)
 	vic.at_home = true
 	vic.set_process(true)
 	var gone := await wait_until(when_gone(uh, func(x: Object) -> bool: return x.dead), 40.0)
@@ -1986,27 +2739,64 @@ func _test_riders() -> void:
 	await frames(2)
 	await clear_corpses()
 	# A scenario's rider: a captain on a horse rides with its own look, and fights on on foot.
-	w._spawn({"kind": "legion_captain", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": v, "name": "Torben", "mount": "horse", "mount_hp": 60.0})
+	w._spawn({
+		"kind": "legion_captain",
+		"spawn": game.map.edge_spawns[0],
+		"hp_scale": 1.0,
+		"village": v,
+		"name": "Torben",
+		"mount": "horse",
+		"mount_hp": 60.0,
+	})
 	var cap: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
-	check(cap.is_mounted() and cap.mount.animal == "horse" and is_equal_approx(cap.mount_hp(), 60.0) and cap.look.unit_art() == "unit_legion_captain_mounted" and cap.speed > EnemyData.find(&"legion_captain").scaled_speed() * 1.2, "a captain a scenario puts on a horse: its HP, the mounted look, faster")
+	check(
+		cap.is_mounted() and cap.mount.animal == "horse" and is_equal_approx(cap.mount_hp(), 60.0)
+		and cap.look.unit_art() == "unit_legion_captain_mounted"
+		and cap.speed > EnemyData.find(&"legion_captain").scaled_speed() * 1.2,
+		"a captain a scenario puts on a horse: its HP, the mounted look, faster",
+	)
 	logs.clear()
 	cap.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	await frames(2)
-	check(not cap.is_mounted() and cap.kind == "legion_captain" and not cap.dead and not cap.is_retreating() and cap.look.unit_art() == "unit_legion_captain" and logs.any(func(l: String) -> bool: return "horse falls" in l), "its horse falls: Torben fights on on foot (logged)")
+	check(
+		not cap.is_mounted() and cap.kind == "legion_captain"
+		and not cap.dead and not cap.is_retreating()
+		and cap.look.unit_art() == "unit_legion_captain"
+		and logs.any(func(l: String) -> bool: return "horse falls" in l),
+		"its horse falls: Torben fights on on foot (logged)",
+	)
 	check(game.corpses.corpses.any(func(c: Corpse) -> bool: return c.kind == "horse"), "the horse's corpse lies there")
 	await clear_enemies()
 	# A captain or a downed commander that falls back while frozen stays slowed until the frost wears off.
-	var fallers: Array[Enemy] = [spawn("legion_captain", Vector2(road_out(9)), 1.0), spawn("legion_king", Vector2(road_out(11)), 1.0)]
+	var fallers: Array[Enemy] = [
+		spawn("legion_captain", Vector2(road_out(9)), 1.0),
+		spawn("legion_king", Vector2(road_out(11)), 1.0),
+	]
 	for f in fallers:
 		f.set_walk_speed(1.0)
 		f.slow(0.5, 1.0)
 		f.take_damage(1e9, null, Damage.Category.PROJECTILE)
-	var rs: Array[float] = [EnemyData.find(&"legion_captain").retreat_speed, EnemyData.find(&"legion_king").retreat_speed]
-	check(fallers.all(func(f: Enemy) -> bool: return f.is_retreating() and f.is_slowed()) and is_equal_approx(fallers[0].speed, rs[0] * 0.5) and is_equal_approx(fallers[1].speed, rs[1] * 0.5), "frozen, a captain and a commander fall back still slowed (%.2f, %.2f tiles/s)" % [fallers[0].speed, fallers[1].speed])
+	var rs: Array[float] = [
+		EnemyData.find(&"legion_captain").retreat_speed,
+		EnemyData.find(&"legion_king").retreat_speed,
+	]
+	check(
+		fallers.all(func(f: Enemy) -> bool: return f.is_retreating() and f.is_slowed())
+		and is_equal_approx(fallers[0].speed, rs[0] * 0.5)
+		and is_equal_approx(fallers[1].speed, rs[1] * 0.5),
+		"frozen, a captain and a commander fall back still slowed (%.2f, %.2f tiles/s)"
+		% [fallers[0].speed, fallers[1].speed],
+	)
 	await wait(1.5)
-	check(not fallers[0].is_slowed() and not fallers[1].is_slowed() and is_equal_approx(fallers[0].speed, rs[0]) and is_equal_approx(fallers[1].speed, rs[1]), "the frost off, they fall back at their full retreat speed (%.2f, %.2f tiles/s)" % [fallers[0].speed, fallers[1].speed])
+	check(
+		not fallers[0].is_slowed() and not fallers[1].is_slowed()
+		and is_equal_approx(fallers[0].speed, rs[0]) and is_equal_approx(fallers[1].speed, rs[1]),
+		"the frost off, they fall back at their full retreat speed (%.2f, %.2f tiles/s)"
+		% [fallers[0].speed, fallers[1].speed],
+	)
 	for f in fallers:
-		f.vanish()  # (falling back, they can't be killed)
+		# Falling back, they can't be killed
+		f.vanish()
 	await clear_enemies()
 	await clear_corpses()
 
@@ -2021,7 +2811,8 @@ func _test_no_village_logs() -> void:
 	var errors := ErrorLog.new()
 	OS.add_logger(errors)
 	var g := game.waves.spawn_at("ghost", game.map.edge_spawns[0], game.player_village, 1)
-	g.target_village = null  # Before its first tick: it picks nobody, as it has no village.
+	# Before its first tick: it picks nobody, as it has no village.
+	g.target_village = null
 	var faded_line := "%s fades away" % g.label()
 	var gone := await wait_until(when_gone(g), (EnemyData.find(&"ghost") as GhostData).roam_time + 6.0)
 	var logged := game.player_village.events.entries.any(func(e: Dictionary) -> bool: return e["text"] == faded_line)
@@ -2029,9 +2820,15 @@ func _test_no_village_logs() -> void:
 	g2.target_village = null
 	var test_line := "a test line with no village"
 	g2.log_event(EventLog.Level.IMPORTANT, test_line)
-	var line_logged := game.villages.any(func(v: Village) -> bool: return v.events.entries.any(func(e: Dictionary) -> bool: return e["text"] == test_line))
+	var has_line := func(v: Village) -> bool:
+		return v.events.entries.any(func(e: Dictionary) -> bool: return e["text"] == test_line)
+	var line_logged := game.villages.any(has_line)
 	OS.remove_logger(errors)
-	check(gone and not logged and errors.seen.is_empty(), "a ghost with no village roams and fades away without a line in the player village's log (gone %s, logged %s, errors: %s)" % [gone, logged, errors.seen])
+	check(
+		gone and not logged and errors.seen.is_empty(),
+		"a ghost with no village roams and fades away without a line in the player village's log"
+		+ " (gone %s, logged %s, errors: %s)" % [gone, logged, errors.seen],
+	)
 	check(not line_logged, "an enemy's line with no village reaches no village's log")
 	await clear_enemies()
 
@@ -2041,7 +2838,12 @@ func _test_no_village_logs() -> void:
 ## A ghost spawned the way a wave does. `target`: the villager it hunts (it flies
 ## straight at them); none: it roams. `still`: it doesn't move.
 func spawn_ghost(at: Vector2, target: Civilian, still := false, hp_scale := 1.0) -> Enemy:
-	game.waves._spawn({"kind": "ghost", "spawn": game.map.edge_spawns[0], "hp_scale": hp_scale, "village": game.player_village})
+	game.waves._spawn({
+		"kind": "ghost",
+		"spawn": game.map.edge_spawns[0],
+		"hp_scale": hp_scale,
+		"village": game.player_village,
+	})
 	var e: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	e.set_grid_pos(at)
 	var gb := e.behavior as GhostBehavior
@@ -2088,22 +2890,47 @@ func _test_ghosts() -> void:
 	var gc := EnemyData.find(&"ghost") as GhostData
 	var sp := EnemyData.find(&"ghost") as GhostData
 	var gob := EnemyData.find(&"goblin")
-	check(sp.hp == gob.hp and sp.speed == gob.speed and sp.damage == gob.damage and sp.attack_cooldown == gob.attack_cooldown and sp.gold_on_kill == gob.gold_on_kill, "a ghost has a goblin's HP, speed, blows and kill gold")
+	check(
+		sp.hp == gob.hp and sp.speed == gob.speed and sp.damage == gob.damage
+		and sp.attack_cooldown == gob.attack_cooldown and sp.gold_on_kill == gob.gold_on_kill,
+		"a ghost has a goblin's HP, speed, blows and kill gold",
+	)
 	var rs := sp.resist
-	check(rs.melee == 0.0 and rs.projectile == 0.0 and rs.fire == 0.75 and rs.holy == 2.0 and rs.magical == 1.0 and rs.pure == 1.0 and sp.unholy and not sp.corpse, "melee and projectile x0, fire x0.75, magical and pure x1, holy x2; unholy; no corpse")
+	check(
+		rs.melee == 0.0 and rs.projectile == 0.0 and rs.fire == 0.75
+		and rs.holy == 2.0 and rs.magical == 1.0 and rs.pure == 1.0
+		and sp.unholy and not sp.corpse,
+		"melee and projectile x0, fire x0.75, magical and pure x1, holy x2; unholy; no corpse",
+	)
 	var mix := sp.wave_mix
 	var biggest := 0
 	for i in 20:
 		biggest = maxi(biggest, w._kinds(60, v).count("ghost"))
-	check(mix.from_wave == 12 and Config.wave_max_count("ghost", 60) == 1 and not Config.wave_composition(11).has("ghost") and Config.wave_composition(12).has("ghost") and biggest == 1, "in the waves from wave 12, one per village at most")
+	check(
+		mix.from_wave == 12 and Config.wave_max_count("ghost", 60) == 1
+		and not Config.wave_composition(11).has("ghost") and Config.wave_composition(12).has("ghost")
+		and biggest == 1,
+		"in the waves from wave 12, one per village at most",
+	)
 	# It spawns faded.
 	var alive0: int = w.enemies_left()
 	var g := spawn_ghost(Vector2(road_out(10)), null, true, 1000.0)
 	await frames(3)
-	check((g.behavior as GhostBehavior).faded and g.modulate.a < 0.5 and not g.targetable() and w.enemies_left() == alive0 + 1, "a ghost counts for the wave, faded: untargetable and 20 %% opaque (alpha %.2f)" % g.modulate.a)
+	check(
+		(g.behavior as GhostBehavior).faded and g.modulate.a < 0.5
+		and not g.targetable() and w.enemies_left() == alive0 + 1,
+		"a ghost counts for the wave, faded: untargetable and 20 %% opaque (alpha %.2f)" % g.modulate.a,
+	)
 	# Damage while faded: none. Solid: melee and projectile x0, the rest by its table.
 	var dmg := {"melee": 10.0, "projectile": 10.0, "magical": 10.0, "pure": 10.0, "fire": 10.0, "holy": 10.0}
-	var cats := {"melee": Damage.Category.MELEE, "projectile": Damage.Category.PROJECTILE, "magical": Damage.Category.MAGICAL, "pure": Damage.Category.PURE, "fire": Damage.Category.FIRE, "holy": Damage.Category.HOLY}
+	var cats := {
+		"melee": Damage.Category.MELEE,
+		"projectile": Damage.Category.PROJECTILE,
+		"magical": Damage.Category.MAGICAL,
+		"pure": Damage.Category.PURE,
+		"fire": Damage.Category.FIRE,
+		"holy": Damage.Category.HOLY,
+	}
 	var hp0 := g.hp
 	for cat: String in dmg:
 		g.take_damage(dmg[cat], null, cats[cat])
@@ -2114,20 +2941,53 @@ func _test_ghosts() -> void:
 		var before := g.hp
 		g.take_damage(dmg[cat], null, cats[cat])
 		got[cat] = before - g.hp
-	check(got["melee"] == 0.0 and got["projectile"] == 0.0 and absf(got["fire"] - 7.5) < 0.01 and absf(got["magical"] - 10.0) < 0.01 and absf(got["pure"] - 10.0) < 0.01 and absf(got["holy"] - 20.0 * sun_holy()) < 0.01, "solid: melee 0, projectile 0, fire 7.5, magical 10, pure 10, holy %.0f of 10 (%s)" % [20.0 * sun_holy(), str(got)])
+	check(
+		got["melee"] == 0.0 and got["projectile"] == 0.0 and absf(got["fire"] - 7.5) < 0.01
+		and absf(got["magical"] - 10.0) < 0.01 and absf(got["pure"] - 10.0) < 0.01
+		and absf(got["holy"] - 20.0 * sun_holy()) < 0.01,
+		"solid: melee 0, projectile 0, fire 7.5, magical 10, pure 10, holy %.0f of 10 (%s)"
+		% [20.0 * sun_holy(), str(got)],
+	)
 	# Who can go for it: only units dealing a hurting kind of damage.
 	var can := {}
-	var no := ["archer", "crossbowman", "swiftbowman", "shield_bearer", "warrior", "berserker", "halberdier", "summoner", "druid"]
-	var yes := ["healing_mage", "high_priest", "fire_summoner", "apprentice", "fire_mage", "ice_mage", "spatial_mage", "acolyte", "inquisitor"]
+	var no := [
+		"archer",
+		"crossbowman",
+		"swiftbowman",
+		"shield_bearer",
+		"warrior",
+		"berserker",
+		"halberdier",
+		"summoner",
+		"druid",
+	]
+	var yes := [
+		"healing_mage",
+		"high_priest",
+		"fire_summoner",
+		"apprentice",
+		"fire_mage",
+		"ice_mage",
+		"spatial_mage",
+		"acolyte",
+		"inquisitor",
+	]
 	for k: String in no + yes:
 		can[k] = MilitaryUnit.new(k).can_face(g)
-	check(no.all(func(k: String) -> bool: return not can[k]) and yes.all(func(k: String) -> bool: return can[k]), "archers, bowmen, shield bearers and their branches, earth and thorn summoners: can't face it; fire summoners, mages, the acolyte line (and healers, who deal no damage): can (%s)" % str(can))
+	check(
+		no.all(func(k: String) -> bool: return not can[k]) and yes.all(func(k: String) -> bool: return can[k]),
+		"archers, bowmen, shield bearers and their branches, earth and thorn summoners: can't face it;"
+		+ " fire summoners, mages, the acolyte line (and healers, who deal no damage): can (%s)" % str(can),
+	)
 	var tower: Building = game.world.towers()[0]
 	g.set_grid_pos(Vector2(tower.tile) + Vector2(1, 1))
 	(g.behavior as GhostBehavior).set_faded(g, false)
 	var near_archer := MilitaryBehavior.enemies_near(tower, 30.0, MilitaryUnit.new("archer"))
 	var near_fire := MilitaryBehavior.enemies_near(tower, 30.0, MilitaryUnit.new("fire_mage"))
-	check(near_archer.is_empty() and near_fire.has(g), "a tower's archer finds no target in a revealed ghost, a fire mage does")
+	check(
+		near_archer.is_empty() and near_fire.has(g),
+		"a tower's archer finds no target in a revealed ghost, a fire mage does",
+	)
 	var earth := _elemental("earth", g.grid_pos)
 	var fire := _elemental("fire", g.grid_pos)
 	check(not earth._can_hit(g) and fire._can_hit(g), "an earth elemental can't go for it, a fire elemental can")
@@ -2148,7 +3008,10 @@ func _test_ghosts() -> void:
 	game.construction.complete(stone)
 	var g2 := spawn_ghost(Vector2(spot) + Vector2(3, 0), null, true, 1000.0)
 	await wait(0.6)
-	check(not (g2.behavior as GhostBehavior).faded and g2.targetable() and g2.modulate.a > 0.9, "within a light stone's light it is revealed: solid and targetable")
+	check(
+		not (g2.behavior as GhostBehavior).faded and g2.targetable() and g2.modulate.a > 0.9,
+		"within a light stone's light it is revealed: solid and targetable",
+	)
 	g2.set_grid_pos(Vector2(spot) + Vector2(stone.building_data().sight + 1.0, 0))
 	await wait(0.6)
 	check((g2.behavior as GhostBehavior).faded and not g2.targetable(), "out of its light it is faded again")
@@ -2157,7 +3020,10 @@ func _test_ghosts() -> void:
 	var edge_lit := not (g2.behavior as GhostBehavior).faded
 	stone.devastated = true
 	await wait(0.6)
-	check(edge_lit and (g2.behavior as GhostBehavior).faded, "the light reaches as far as the stone's own light; a devastated stone reveals nothing")
+	check(
+		edge_lit and (g2.behavior as GhostBehavior).faded,
+		"the light reaches as far as the stone's own light; a devastated stone reveals nothing",
+	)
 	stone.devastated = false
 	# A lit ghost fights back at what hurt it that it can reach, and ignores what it can't.
 	g2.set_grid_pos(Vector2(spot) + Vector2(1, 1))
@@ -2166,7 +3032,10 @@ func _test_ghosts() -> void:
 	var e2 := _elemental("earth", g2.grid_pos + Vector2(-0.4, 0), 500.0)
 	var hp_g := g2.hp
 	await wait(6.0)
-	check(g2.hp < hp_g and f2.hp < f2.max_hp and e2.hp == e2.max_hp, "revealed, hit by a fire elemental: it hits back at it, and leaves an earth elemental alone")
+	check(
+		g2.hp < hp_g and f2.hp < f2.max_hp and e2.hp == e2.max_hp,
+		"revealed, hit by a fire elemental: it hits back at it, and leaves an earth elemental alone",
+	)
 	f2.crumble()
 	e2.crumble()
 	g2.take_damage(1.0, tower, Damage.Category.FIRE)
@@ -2181,9 +3050,14 @@ func _test_ghosts() -> void:
 	await frames(2)
 	check(hb.faded and not prey.enemy_nearby(), "hunting from afar it is faded, and the villager doesn't run")
 	var reach := Config.SUMMON_ATTACK_RANGE + float(gc.solid_margin)
-	var arrived := await wait_until(func() -> bool: return is_instance_valid(hunter) and hunter.grid_pos.distance_to(prey.grid_pos) <= reach - 0.05, 40.0)
+	var at_prey := func() -> bool:
+		return is_instance_valid(hunter) and hunter.grid_pos.distance_to(prey.grid_pos) <= reach - 0.05
+	var arrived := await wait_until(at_prey, 40.0)
 	await frames(3)
-	check(arrived and not hb.faded and prey.enemy_nearby(), "within melee range + %s tiles of its target it turns solid, and the villager sees it" % gc.solid_margin)
+	check(
+		arrived and not hb.faded and prey.enemy_nearby(),
+		"within melee range + %s tiles of its target it turns solid, and the villager sees it" % gc.solid_margin,
+	)
 	var hurt := await wait_until(func() -> bool: return prey.hp < prey.max_hp(), 20.0)
 	check(hurt, "it hits its target")
 	prey.hp = prey.max_hp()
@@ -2206,7 +3080,10 @@ func _test_ghosts() -> void:
 	hunter.base_speed = 1.0
 	hb.hunted = float(gc.enrage_after) - 0.1
 	await wait(0.5)
-	check(hb.enraged and absf(hunter.base_speed - float(gc.enrage_speed)) < 0.01, "after %d s of hunting it is %sx as fast" % [int(gc.enrage_after), gc.enrage_speed])
+	check(
+		hb.enraged and absf(hunter.base_speed - float(gc.enrage_speed)) < 0.01,
+		"after %d s of hunting it is %sx as fast" % [int(gc.enrage_after), gc.enrage_speed],
+	)
 	hunter.vanish()
 	# It floats: bobbing up and down over a shadow, never the walking sway, moving or still.
 	await clear_enemies()
@@ -2218,7 +3095,11 @@ func _test_ghosts() -> void:
 	var span := 0.0
 	for o: float in offs:
 		span = maxf(span, absf(o - offs.keys()[0]))
-	check(offs.size() > 8 and span >= 4.0 and _shadow_shown(bobber, false) and not bobber.flies(), "a ghost hovers: it bobs up and down (%d heights, %.1f px) over a shadow, and is no flyer" % [offs.size(), span])
+	check(
+		offs.size() > 8 and span >= 4.0 and _shadow_shown(bobber, false) and not bobber.flies(),
+		"a ghost hovers: it bobs up and down (%d heights, %.1f px) over a shadow, and is no flyer"
+		% [offs.size(), span],
+	)
 	bobber.vanish()
 	var mover := spawn_ghost(home + Vector2(9, 0), stand_villager("builder", home))
 	var swayed := false
@@ -2245,7 +3126,10 @@ func _test_ghosts() -> void:
 		shy.visible = false
 		await frames(3)
 		if n < int(gc.retreats) - 1:
-			check(lb.mode == GhostBehavior.Mode.LURK and lb.faded and lb.retreats == n + 1 and lb.target == shy, "escape %d: it lurks, faded, and keeps its target" % (n + 1))
+			check(
+				lb.mode == GhostBehavior.Mode.LURK and lb.faded and lb.retreats == n + 1 and lb.target == shy,
+				"escape %d: it lurks, faded, and keeps its target" % (n + 1),
+			)
 			if n == 0:
 				var good := 0
 				for k in 40:
@@ -2253,14 +3137,24 @@ func _test_ghosts() -> void:
 					good += 1 if d >= float(step[0]) - 0.01 and d <= float(step[1]) + 0.01 else 0
 				var from := lurker.grid_pos
 				lurker.speed = lurker.base_speed
-				# (it strolls there and on to the next place, which may lead back: the
-				# farthest it got from where it stood, not where it is after 6 s)
+				# It strolls there and on to the next place, which may lead back: the
+				# farthest it got from where it stood, not where it is after 6 s.
 				var farthest := [0.0]
 				await try_until(func() -> bool:
 					farthest[0] = maxf(farthest[0], lurker.grid_pos.distance_to(from))
 					return false, 6.0)
-				check(good >= 36 and farthest[0] > 1.0 and lb.mode == GhostBehavior.Mode.LURK and lb.faded, "lurking: it strolls to places %s-%s tiles away (%d of 40 picks; %.1f tiles from where it stood at most), faded, with no clear goal" % [step[0], step[1], good, farthest[0]])
-	check(lb.retreats == int(gc.retreats) and lb.mode == GhostBehavior.Mode.ROAM and lb.target == null, "the %dth escape and it gives up: it roams, its decay starts" % int(gc.retreats))
+				var lurk_note := (
+						"lurking: it strolls to places %s-%s tiles away (%d of 40 picks;"
+						+ " %.1f tiles from where it stood at most), faded, with no clear goal"
+				)
+				check(
+					good >= 36 and farthest[0] > 1.0 and lb.mode == GhostBehavior.Mode.LURK and lb.faded,
+					lurk_note % [step[0], step[1], good, farthest[0]],
+				)
+	check(
+		lb.retreats == int(gc.retreats) and lb.mode == GhostBehavior.Mode.ROAM and lb.target == null,
+		"the %dth escape and it gives up: it roams, its decay starts" % int(gc.retreats),
+	)
 	var given_up := await wait_until(when_gone(lurker), float(gc.roam_time) + 8.0)
 	check(given_up, "and it vanishes within %d s" % int(gc.roam_time))
 	# A target already home when it arrives (never fled, so no escape counts): after
@@ -2272,10 +3166,16 @@ func _test_ghosts() -> void:
 	var waiter := spawn_ghost(home + Vector2(2, 0), homebody)
 	var wb := waiter.behavior as GhostBehavior
 	await frames(3)
-	check(wb.mode == GhostBehavior.Mode.LURK and wb.retreats == 0, "its target already home: it lurks, and no escape counts (retreats %d)" % wb.retreats)
+	check(
+		wb.mode == GhostBehavior.Mode.LURK and wb.retreats == 0,
+		"its target already home: it lurks, and no escape counts (retreats %d)" % wb.retreats,
+	)
 	wb.lurked = float(gc.lurk_max) - 0.5
 	await wait(1.0)
-	check(wb.mode == GhostBehavior.Mode.ROAM and wb.target == null, "after %s s of lurking in all it gives up and roams" % gc.lurk_max)
+	check(
+		wb.mode == GhostBehavior.Mode.ROAM and wb.target == null,
+		"after %s s of lurking in all it gives up and roams" % gc.lurk_max,
+	)
 	waiter.vanish()
 	homebody.at_home = false
 	homebody.visible = true
@@ -2288,20 +3188,30 @@ func _test_ghosts() -> void:
 	var seeker := spawn_ghost(hider.grid_pos + Vector2(0.4, 0), hider, true)
 	var sk := seeker.behavior as GhostBehavior
 	await frames(3)
-	check(sk.mode == GhostBehavior.Mode.LURK and sk.faded and sk.retreats == 0, "its target hiding out of sight: it lurks, faded, and no escape counts (mode %d, retreats %d)" % [sk.mode, sk.retreats])
+	check(
+		sk.mode == GhostBehavior.Mode.LURK and sk.faded and sk.retreats == 0,
+		"its target hiding out of sight: it lurks, faded, and no escape counts (mode %d, retreats %d)"
+		% [sk.mode, sk.retreats],
+	)
 	# Out of its reach when they show: a blow would send them running home (an escape).
 	var hide_at := hider.grid_pos
 	hider.set_grid_pos(hide_at + Vector2(3, 0))
 	hider.visible = true
 	await frames(3)
-	check(sk.mode == GhostBehavior.Mode.SEARCH and sk.retreats == 0, "they show again: it hunts them again (mode %d, retreats %d)" % [sk.mode, sk.retreats])
+	check(
+		sk.mode == GhostBehavior.Mode.SEARCH and sk.retreats == 0,
+		"they show again: it hunts them again (mode %d, retreats %d)" % [sk.mode, sk.retreats],
+	)
 	hider.set_grid_pos(hide_at)
 	hider.visible = false
 	await frames(3)
 	check(sk.mode == GhostBehavior.Mode.LURK, "hidden again by it: it lurks again (mode %d)" % sk.mode)
 	sk.lurked = float(gc.lurk_max) - 0.5
 	await wait(1.0)
-	check(sk.mode == GhostBehavior.Mode.ROAM and sk.target == null, "hidden for lurk_max s of lurking in all: it gives up and roams")
+	check(
+		sk.mode == GhostBehavior.Mode.ROAM and sk.target == null,
+		"hidden for lurk_max s of lurking in all: it gives up and roams",
+	)
 	seeker.vanish()
 	hider.visible = true
 	hider.set_process(true)
@@ -2311,7 +3221,8 @@ func _test_ghosts() -> void:
 		var victim := stand_villager("forester", home) if how == "retired" else stand_villager("builder", home)
 		var h2 := spawn_ghost(home + Vector2(1, 0), victim)
 		await frames(3)
-		var gold0 := _kill_gold()  # (kill gold only: a chest looted meanwhile isn't the ghost's)
+		# Kill gold only: a chest looted meanwhile isn't the ghost's
+		var gold0 := _kill_gold()
 		var corpses0: int = game.corpses.corpses.size()
 		var left0: int = w._alive
 		if how == "retired":
@@ -2320,10 +3231,22 @@ func _test_ghosts() -> void:
 			game.population.kill(victim, "in a test")
 		await frames(3)
 		var roam := h2.behavior as GhostBehavior
-		check(roam.mode == GhostBehavior.Mode.ROAM and roam.target == null and roam.faded, "its target %s: it fades and roams" % how)
+		check(
+			roam.mode == GhostBehavior.Mode.ROAM and roam.target == null and roam.faded,
+			"its target %s: it fades and roams" % how,
+		)
 		var gone := await wait_until(when_gone(h2), float(gc.roam_time) + 8.0)
 		await frames(2)
-		check(gone and w._alive == left0 - 1 and _kill_gold() == gold0 and game.corpses.corpses.size() == corpses0, "it vanishes within %d s of it: no gold, no corpse, and the wave no longer counts it (gone %s, alive %d of %d, kill gold %+d, corpses %+d; gold earned from %s)" % ([int(gc.roam_time), gone, w._alive, left0 - 1, _kill_gold() - gold0, game.corpses.corpses.size() - corpses0] + _gold_sources()))
+		var gold_got := _kill_gold() - gold0
+		var corpses_got := game.corpses.corpses.size() - corpses0
+		var vanish_note := (
+				"it vanishes within %d s of it: no gold, no corpse, and the wave no longer counts it"
+				+ " (gone %s, alive %d of %d, kill gold %+d, corpses %+d; gold earned from %s)"
+		)
+		check(
+			gone and w._alive == left0 - 1 and gold_got == 0 and corpses_got == 0,
+			vanish_note % ([int(gc.roam_time), gone, w._alive, left0 - 1, gold_got, corpses_got] + _gold_sources()),
+		)
 	# A miner inside his mine is driven out when the ghost stands by it.
 	await clear_enemies()
 	var mines: Array = game.world.map_objects.filter(func(o: MapObject) -> bool: return o is Mine)
@@ -2343,9 +3266,15 @@ func _test_ghosts() -> void:
 		var mg := spawn_ghost(Vector2(mine.visit_tile()) + Vector2(6, 0), miner)
 		var out := await wait_until(func() -> bool: return miner.state != Miner.State.WORKING, 40.0)
 		await frames(2)
-		check(out and miner.visible and miner.evading and mine.worker == null and miner.mine == null, "the ghost at the mine drives the miner out: he runs, and is unassigned")
+		check(
+			out and miner.visible and miner.evading and mine.worker == null and miner.mine == null,
+			"the ghost at the mine drives the miner out: he runs, and is unassigned",
+		)
 		await frames(3)
-		check(not (mg.behavior as GhostBehavior).faded and miner.enemy_nearby(), "now it sees him: solid, and he runs for the village")
+		check(
+			not (mg.behavior as GhostBehavior).faded and miner.enemy_nearby(),
+			"now it sees him: solid, and he runs for the village",
+		)
 		mg.vanish()
 		# Its road running past the mine (still on the road, in reach): it leaves the road
 		# and drives him out all the same, instead of hovering by the mine for ever.
@@ -2362,7 +3291,11 @@ func _test_ghosts() -> void:
 		rb.mode = GhostBehavior.Mode.ROAD
 		rg.follow(PackedVector2Array([Vector2(mine.visit_tile()) + Vector2(12, 0)]))
 		var out2 := await wait_until(func() -> bool: return miner.state != Miner.State.WORKING, 5.0)
-		check(out2 and rb.mode == GhostBehavior.Mode.SEARCH and miner.visible, "a ghost whose road runs past the mine leaves the road there and drives the miner out (mode %d)" % rb.mode)
+		check(
+			out2 and rb.mode == GhostBehavior.Mode.SEARCH and miner.visible,
+			"a ghost whose road runs past the mine leaves the road there and drives the miner out (mode %d)"
+			% rb.mode,
+		)
 		rg.vanish()
 		miner.set_process(true)
 	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
@@ -2373,30 +3306,44 @@ func _test_ghosts() -> void:
 # --- poison (docs/enemies-design.md §4) ----------------------------------------------------
 
 func _test_poison() -> void:
+	var mother_data := EnemyData.find(&"spider_mother") as SpiderMotherData
 	print("-- poison")
 	await clear_enemies()
 	var v := game.player_village
 	check(DamageCategoryData.of(Damage.Category.POISON) != null, "poison is a damage category")
 	var sm := EnemyData.find(&"spider_mother") as SpiderMotherData
-	check(sm.attack_category == Damage.Category.POISON and float(sm.siege) == 0.0 and sm.is_lurker(), "the spider mother bites with poison and can't break walls: she lurks")
+	check(
+		sm.attack_category == Damage.Category.POISON and float(sm.siege) == 0.0 and sm.is_lurker(),
+		"the spider mother bites with poison and can't break walls: she lurks",
+	)
 	var at := Vector2(road_out(14))
 	var m := spawn("spider_mother", at + Vector2(0, 3))
-	m.set_process(false)  # (only the source of the doses here)
+	# Only the source of the doses here
+	m.set_process(false)
 	var p := Poison.params(sm)
 	var el := _elemental("earth", at, 1000.0)
 	el.set_process(false)
 	Poison.give(el, 10.0, m)
 	var dose := Poison.of(el)
-	check(dose != null and is_equal_approx(el.hp, 990.0) and is_equal_approx(dose.dose, 10.0 * p.decay), "a dose: its first tick at once, the next %s x smaller" % _n(p.decay))
+	check(
+		dose != null and is_equal_approx(el.hp, 990.0) and is_equal_approx(dose.dose, 10.0 * p.decay),
+		"a dose: its first tick at once, the next %s x smaller" % _n(p.decay),
+	)
 	var running := Poison.total(dose.dose, dose.decay, dose.cutoff)
 	Poison.give(el, 1.0, m)
-	check(Poison.of(el) == dose and is_equal_approx(Poison.total(dose.dose, dose.decay, dose.cutoff), running), "a weaker dose doesn't replace it")
+	check(
+		Poison.of(el) == dose and is_equal_approx(Poison.total(dose.dose, dose.decay, dose.cutoff), running),
+		"a weaker dose doesn't replace it",
+	)
 	var hp1 := el.hp
 	await wait(p.interval + 0.3)
 	check(el.hp < hp1 and el.hp > hp1 - 10.0, "a tick later it hurts again, less (%.2f)" % (hp1 - el.hp))
 	var all := Poison.total(10.0, p.decay, p.cutoff)
 	var ended := await wait_until(func() -> bool: return Poison.of(el) == null, 40.0)
-	check(ended and absf((1000.0 - el.hp) - all) < 0.01, "it wears off below its cut-off, having dealt its total (%.2f of %.2f)" % [1000.0 - el.hp, all])
+	check(
+		ended and absf((1000.0 - el.hp) - all) < 0.01,
+		"it wears off below its cut-off, having dealt its total (%.2f of %.2f)" % [1000.0 - el.hp, all],
+	)
 	el.queue_free()
 	# Who can't be poisoned: the undead, the raised, the unnatural.
 	var sk := spawn("skeleton", at + Vector2(1, 0))
@@ -2406,7 +3353,10 @@ func _test_poison() -> void:
 	raised.make_raised(EnemyData.find(&"necromancer") as NecromancerData, 1.0, 1000.0)
 	for e in [sk, sl, gob, raised]:
 		Poison.give(e, 5.0, m)
-	check(Poison.of(sk) == null and Poison.of(sl) == null and Poison.of(raised) == null and Poison.of(gob) != null, "skeletons, slimes and the raised can't be poisoned; a goblin can")
+	check(
+		Poison.of(sk) == null and Poison.of(sl) == null and Poison.of(raised) == null and Poison.of(gob) != null,
+		"skeletons, slimes and the raised can't be poisoned; a goblin can",
+	)
 	await clear_enemies()
 	# Poison already in a villager goes on at home.
 	var f := stand_villager("farmer", at + Vector2(-1, 0))
@@ -2426,23 +3376,34 @@ func _test_poison() -> void:
 			c.queue_free()
 	# Her bite poisons; she lurks at the walls and burns no hut through them.
 	for k in 3:
-		await clear_enemies()  # (the big slime above splits when it dies: its young too)
+		# The big slime above splits when it dies: its young too
+		await clear_enemies()
 	var huts := v.intact_huts().size()
 	var gate_b := game.map.building_at(v.gates[0]) as Building
 	var gate_hp := gate_b.hp
 	var mother := spawn("spider_mother", Vector2(road_out(5)), 1.0, true)
 	mother.max_hp = 1e6
 	mother.hp = 1e6
-	(mother.behavior as SpiderMotherBehavior).clutches = (EnemyData.find(&"spider_mother") as SpiderMotherData).max_clutches  # (no eggs: her spiderlings would break walls)
+	# No eggs: her spiderlings would break walls
+	(mother.behavior as SpiderMotherBehavior).clutches = mother_data.max_clutches
 	var lurks := await wait_until(func() -> bool: return mother.is_lurking(), 60.0)
 	await wait(10.0)
-	check(lurks and gate_b.hp == gate_hp and v.intact_huts().size() == huts, "at the walls she lurks: the gate takes nothing, no hut burns")
+	check(
+		lurks and gate_b.hp == gate_hp and v.intact_huts().size() == huts,
+		"at the walls she lurks: the gate takes nothing, no hut burns",
+	)
 	if not (lurks and gate_b.hp == gate_hp and v.intact_huts().size() == huts):
-		print("    mother: lurks %s at %s, gate %.0f/%.0f, huts %d -> %d, open way %s; enemies %s" % [lurks, mother.current_tile(), gate_b.hp, gate_hp, huts, v.intact_huts().size(), game.siege.open_way(v),
-			get_tree().get_nodes_in_group(Groups.ENEMIES).map(func(e: Enemy) -> String:
-				return "%s at %s breach %s" % [
-						e.label(), e.current_tile(),
-						e.siege.breach.label() if e.siege != null and is_instance_valid(e.siege.breach) else "-"])])
+		var enemy_notes := get_tree().get_nodes_in_group(Groups.ENEMIES).map(func(e: Enemy) -> String:
+			var breach := "-"
+			if e.siege != null and is_instance_valid(e.siege.breach):
+				breach = e.siege.breach.label()
+			return "%s at %s breach %s" % [e.label(), e.current_tile(), breach])
+		var huts_now := v.intact_huts().size()
+		var open_way := game.siege.open_way(v)
+		print(
+			"    mother: lurks %s at %s, gate %.0f/%.0f, huts %d -> %d, open way %s; enemies %s"
+			% [lurks, mother.current_tile(), gate_b.hp, gate_hp, huts, huts_now, open_way, enemy_notes],
+		)
 	var target := _elemental("earth", mother.grid_pos + Vector2(0.4, 0), 1000.0)
 	var bitten := await wait_until(func() -> bool: return Poison.of(target) != null, 10.0)
 	check(bitten, "her bite poisons whoever it hits")
@@ -2464,10 +3425,24 @@ func _test_snake() -> void:
 	var v := game.player_village
 	var sn := EnemyData.find(&"snake") as SnakeData
 	var s3 := EnemyData.find(&"slime3") as SlimeData
-	check(sn.family == "beasts" and sn.attack_category == Damage.Category.POISON and float(sn.siege) == 0.0 and sn.raid == "maul" and sn.is_lurker(), "a snake: a beast, poison only, breaks nothing (lurks), mauls")
-	check(sn.hp == s3.hp and sn.speed == s3.speed and sn.gold_on_kill == s3.gold_on_kill and int(sn.collect.food) > 0 and sn.corpse, "about a big slime's strength and kill gold; a corpse with food")
-	check(int(EnemyData.find(&"snake").wave_mix.from_wave) > int(EnemyData.find(&"slime3").wave_mix.from_wave), "it comes after the slimes")
-	var frames_ok := ResourceLoader.exists("res://art/unit_snake.svg") and ResourceLoader.exists("res://art/corpse_snake.svg")
+	check(
+		sn.family == "beasts"
+		and sn.attack_category == Damage.Category.POISON and float(sn.siege) == 0.0
+		and sn.raid == "maul" and sn.is_lurker(),
+		"a snake: a beast, poison only, breaks nothing (lurks), mauls",
+	)
+	check(
+		sn.hp == s3.hp and sn.speed == s3.speed and sn.gold_on_kill == s3.gold_on_kill
+		and int(sn.collect.food) > 0 and sn.corpse,
+		"about a big slime's strength and kill gold; a corpse with food",
+	)
+	check(
+		int(EnemyData.find(&"snake").wave_mix.from_wave) > int(EnemyData.find(&"slime3").wave_mix.from_wave),
+		"it comes after the slimes",
+	)
+	var frames_ok := (
+			ResourceLoader.exists("res://art/unit_snake.svg") and ResourceLoader.exists("res://art/corpse_snake.svg")
+	)
 	for i in int(sn.slither):
 		frames_ok = frames_ok and ResourceLoader.exists("res://art/unit_snake_slither_%d.svg" % i)
 	check(frames_ok, "art: coiled, %d slither frames, corpse" % int(sn.slither))
@@ -2481,7 +3456,10 @@ func _test_snake() -> void:
 		await get_tree().process_frame
 		if s.moving:
 			seen[s.sprite.texture] = true
-	check(seen.size() >= 3 and not seen.has(Art.tex("unit_snake")), "moving, it shows its slither frames (%d seen)" % seen.size())
+	check(
+		seen.size() >= 3 and not seen.has(Art.tex("unit_snake")),
+		"moving, it shows its slither frames (%d seen)" % seen.size(),
+	)
 	# At the walls it lurks and goes for whoever is outside.
 	var lurks := await wait_until(func() -> bool: return s.is_lurking(), 90.0)
 	check(lurks and v.intact_huts().size() == huts, "at intact walls it lurks; no hut lost")
@@ -2496,14 +3474,20 @@ func _test_snake() -> void:
 	for dy in range(-reach, reach + 1):
 		for dx in range(-reach, reach + 1):
 			var t := here + Vector2i(dx, dy)
-			var dist := Vector2(t).distance_to(s.grid_pos)  # (3 tiles at least: out of biting reach, never its own tile)
-			if cut_off == Vector2i(-1, -1) and dist >= 3.0 and dist <= hunt - 1.0 and game.world.pathing.is_walkable(t) \
-					and s.siege.in_lurk_range(v, t) and s.find_way(here, t).size() < 2:
+			# 3 tiles at least: out of biting reach, never its own tile
+			var dist := Vector2(t).distance_to(s.grid_pos)
+			if (
+					cut_off == Vector2i(-1, -1) and dist >= 3.0 and dist <= hunt - 1.0
+					and game.world.pathing.is_walkable(t) and s.siege.in_lurk_range(v, t)
+					and s.find_way(here, t).size() < 2
+			):
 				cut_off = t
 	var prey := stand_villager("forester", Vector2(cut_off if cut_off != Vector2i(-1, -1) else here))
 	if cut_off != Vector2i(-1, -1):
-		var seen_it := [false, false]  # [went for them, moved]
-		var prey_id := prey.get_instance_id()  # (not the prey itself: a lambda mustn't hold what may be freed)
+		# Whether it went for them, whether it moved
+		var seen_it := [false, false]
+		# Not the prey itself: a lambda mustn't hold what may be freed
+		var prey_id := prey.get_instance_id()
 		await try_until(func() -> bool:
 			seen_it[0] = seen_it[0] or (s.behavior as SnakeBehavior)._quarry_id == prey_id
 			seen_it[1] = seen_it[1] or s.moving
@@ -2513,27 +3497,57 @@ func _test_snake() -> void:
 			seen_it[0] = seen_it[0] or (s.behavior as SnakeBehavior)._quarry_id == prey_id
 			seen_it[1] = seen_it[1] or s.moving
 			return seen_it[1], 22.0)
-		check(not seen_it[0] and seen_it[1] and is_instance_valid(prey) and not prey.dead and Poison.of(prey) == null, "someone it has no way to (%s, from %s): it lets them be and roams on (went for them: %s, moved: %s)" % [cut_off, here, seen_it[0], seen_it[1]])
+		check(
+			not seen_it[0] and seen_it[1] and is_instance_valid(prey) and not prey.dead and Poison.of(prey) == null,
+			"someone it has no way to (%s, from %s): it lets them be and roams on (went for them: %s, moved: %s)"
+			% [cut_off, here, seen_it[0], seen_it[1]],
+		)
 	else:
 		print("  (no tile within its hunt radius that it has no way to, from %s: that check is left out)" % here)
 	# Someone it can get to: it goes for them and poisons them.
 	if not is_instance_valid(prey) or prey.dead:
 		prey = stand_villager("forester", s.grid_pos)
-	await require_until(func() -> bool: return not s.moving, 20.0)  # (it picks whom to go for between stretches: next to it, not where a stretch it is on ends)
+	# It picks whom to go for between stretches: next to it, not where a stretch it is on ends
+	await require_until(func() -> bool: return not s.moving, 20.0)
 	here = s.current_tile()
 	var spot := Vector2i(-1, -1)
-	for d in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
+	for d in [
+		Vector2i(2, 0),
+		Vector2i(-2, 0),
+		Vector2i(0, 2),
+		Vector2i(0, -2),
+		Vector2i(1, 0),
+		Vector2i(-1, 0),
+		Vector2i(0, 1),
+		Vector2i(0, -1),
+		Vector2i(1, 1),
+		Vector2i(-1, -1),
+		Vector2i(1, -1),
+		Vector2i(-1, 1),
+	]:
 		var t: Vector2i = here + d
-		if game.world.pathing.is_walkable(t) and s.siege.in_lurk_range(v, t) and s.siege.lurk_way(v, here, t).size() >= 2:  # (woods or water may come up to the walls)
+		# Woods or water may come up to the walls
+		if (
+				game.world.pathing.is_walkable(t) and s.siege.in_lurk_range(v, t)
+				and s.siege.lurk_way(v, here, t).size() >= 2
+		):
 			spot = t
 			break
 	check(spot != Vector2i(-1, -1), "a tile beside it that it has a way to (%s, from %s)" % [spot, here])
 	prey.set_grid_pos(Vector2(spot))
-	var bit := await wait_until(when_gone(prey, func(x: Object) -> bool: return (x as Civilian).dead or Poison.of(x as Civilian) != null), 30.0)
+	var bit := await wait_until(
+		when_gone(prey, func(x: Object) -> bool: return (x as Civilian).dead or Poison.of(x as Civilian) != null),
+		30.0,
+	)
 	check(bit, "it goes for a villager outside it can get to and poisons them")
 	if not bit and is_instance_valid(prey):
-		print("    snake at %s lurking %s, prey at %s walkable %s in range %s, at home %s, evading %s" % [s.current_tile(), s.is_lurking(), prey.current_tile(),
-			game.world.pathing.is_walkable(prey.current_tile()), s.siege.in_lurk_range(v, prey.current_tile()), prey.at_home, prey.evading])
+		var prey_tile := prey.current_tile()
+		var walkable := game.world.pathing.is_walkable(prey_tile)
+		var in_range := s.siege.in_lurk_range(v, prey_tile)
+		print(
+			"    snake at %s lurking %s, prey at %s walkable %s in range %s, at home %s, evading %s"
+			% [s.current_tile(), s.is_lurking(), prey_tile, walkable, in_range, prey.at_home, prey.evading],
+		)
 	if is_instance_valid(prey):
 		prey.set_process(true)
 	# Through a breach it kills a villager in their hut and is gone; no hut burns.
@@ -2541,7 +3555,10 @@ func _test_snake() -> void:
 	var w := game.map.building_at(v.gates[0]) as Building
 	w.take_damage(1e6)
 	var gone := await wait_until(func() -> bool: return s.dead, 90.0)
-	check(gone and v.intact_huts().size() == huts and v.population.civilians.size() <= people - 1, "through the breach it kills a villager and burns no hut")
+	check(
+		gone and v.intact_huts().size() == huts and v.population.civilians.size() <= people - 1,
+		"through the breach it kills a villager and burns no hut",
+	)
 	_mend_walls(v)
 	await clear_enemies()
 	await clear_corpses()
@@ -2572,8 +3589,14 @@ func _test_ghouls() -> void:
 	var gs := EnemyData.find(&"ghoul") as GhoulData
 	await clear_enemies()
 	await clear_corpses()
-	check(gs.family == "undead" and gs.unholy and float(gs.resist.poison) == 0.0 and float(gs.resist.holy) > 1.0, "a ghoul is undead: unholy, no poison, extra holy damage")
-	check(float(gs.hp) <= EnemyData.find(&"goblin").hp and int(gs.collect.gold) == 0 and int(gs.collect.food) > 0, "as weak as a goblin; its corpse gives food only")
+	check(
+		gs.family == "undead" and gs.unholy and float(gs.resist.poison) == 0.0 and float(gs.resist.holy) > 1.0,
+		"a ghoul is undead: unholy, no poison, extra holy damage",
+	)
+	check(
+		float(gs.hp) <= EnemyData.find(&"goblin").hp and int(gs.collect.gold) == 0 and int(gs.collect.food) > 0,
+		"as weak as a goblin; its corpse gives food only",
+	)
 	var slow_most := float(gs.wake_time) * float(gs.wake_jitter.y)
 	var quick_least := float(gs.wake_time) * float(gs.wake_jitter.x)
 	var at := Vector2(road_out(10))
@@ -2583,9 +3606,17 @@ func _test_ghouls() -> void:
 	var gold0 := int(v.economy.amount("gold"))
 	kill(g, game.hero)
 	await frames(2)
-	check(int(v.economy.amount("gold")) - gold0 == v.kill_gold(EnemyData.find(&"ghoul").scaled_gold_on_kill()), "killed: its kill gold")
+	check(
+		int(v.economy.amount("gold")) - gold0 == v.kill_gold(EnemyData.find(&"ghoul").scaled_gold_on_kill()),
+		"killed: its kill gold",
+	)
 	var c: Corpse = game.corpses.corpses.back() if not game.corpses.corpses.is_empty() else null
-	check(c != null and c.kind == "ghoul" and not c.revivable and not c.at_rest and is_equal_approx(c.rise_max, full * float(gs.rise_hp)), "it leaves a corpse a necromancer can't raise, with a next life of %d %% of its HP" % roundi(100.0 * float(gs.rise_hp)))
+	check(
+		c != null and c.kind == "ghoul" and not c.revivable and not c.at_rest
+		and is_equal_approx(c.rise_max, full * float(gs.rise_hp)),
+		"it leaves a corpse a necromancer can't raise, with a next life of %d %% of its HP"
+		% roundi(100.0 * float(gs.rise_hp)),
+	)
 	if c == null:
 		return
 	await wait(slow_most * 1.2)
@@ -2595,28 +3626,55 @@ func _test_ghouls() -> void:
 	var alive0: int = game.waves._alive
 	var t0: float = game.clock
 	var twitching := await wait_until(func() -> bool: return c.downed, 2.0)
-	var twitched := await wait_until(func() -> bool: return not game.corpses.corpses.has(c) or c._twitch_left > 0.0, slow_most)
+	var twitched := await wait_until(
+		func() -> bool: return not game.corpses.corpses.has(c) or c._twitch_left > 0.0,
+		slow_most,
+	)
 	check(twitching and twitched, "another ghoul near: the body is downed and twitches")
-	var risen := await wait_until(when_gone(c, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), slow_most * 1.5)
+	var risen := await wait_until(
+		when_gone(c, func(x: Object) -> bool: return not game.corpses.corpses.has(x)),
+		slow_most * 1.5,
+	)
 	var took: float = game.clock - t0
 	var up: Enemy = null
 	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if e != waker and e.kind == "ghoul" and not e.dead:
 			up = e
-	check(risen and up != null and took >= quick_least * 0.9 and took <= slow_most * 1.1 + 0.6, "after %.1f-%.1f s it gets up again (%.1f s)" % [quick_least, slow_most, took])
+	check(
+		risen and up != null and took >= quick_least * 0.9 and took <= slow_most * 1.1 + 0.6,
+		"after %.1f-%.1f s it gets up again (%.1f s)" % [quick_least, slow_most, took],
+	)
 	if up == null:
 		return
-	check(is_equal_approx(up.max_hp, full * float(gs.rise_hp)) and is_equal_approx(up.hp, up.max_hp) and up.rises == 1, "with %d %% of its max HP, at full HP (%.1f of %.1f)" % [roundi(100.0 * float(gs.rise_hp)), up.max_hp, full])
-	check(up.wave == waker.wave and up.target_village == waker.target_village and game.waves._alive == alive0 + 1, "it joins the waker's wave: one more enemy")
-	check(logs.any(func(l: String) -> bool: return "A slain ghoul gets up again!" in l) and game.stats.value(v.id, "ghoul.rises") >= 1.0, "the first rise is logged and counted")
+	check(
+		is_equal_approx(up.max_hp, full * float(gs.rise_hp)) and is_equal_approx(up.hp, up.max_hp)
+		and up.rises == 1,
+		"with %d %% of its max HP, at full HP (%.1f of %.1f)"
+		% [roundi(100.0 * float(gs.rise_hp)), up.max_hp, full],
+	)
+	check(
+		up.wave == waker.wave and up.target_village == waker.target_village and game.waves._alive == alive0 + 1,
+		"it joins the waker's wave: one more enemy",
+	)
+	check(
+		logs.any(func(l: String) -> bool: return "A slain ghoul gets up again!" in l)
+		and game.stats.value(v.id, "ghoul.rises") >= 1.0,
+		"the first rise is logged and counted",
+	)
 	up.speed = 0.0
 	# Killed again: its kill gold again, and the next life halves once more.
 	gold0 = int(v.economy.amount("gold"))
 	kill(up, game.hero)
 	await frames(2)
-	check(int(v.economy.amount("gold")) - gold0 == v.kill_gold(EnemyData.find(&"ghoul").scaled_gold_on_kill()), "every life pays its kill gold")
+	check(
+		int(v.economy.amount("gold")) - gold0 == v.kill_gold(EnemyData.find(&"ghoul").scaled_gold_on_kill()),
+		"every life pays its kill gold",
+	)
 	var c2: Corpse = game.corpses.corpses.back()
-	check(c2.kind == "ghoul" and c2.rises == 1 and is_equal_approx(c2.rise_max, up.max_hp * float(gs.rise_hp)), "the next life: half of that again")
+	check(
+		c2.kind == "ghoul" and c2.rises == 1 and is_equal_approx(c2.rise_max, up.max_hp * float(gs.rise_hp)),
+		"the next life: half of that again",
+	)
 	# The waker walks off: the body lies still, and the timer starts afresh.
 	await require_until(func() -> bool: return c2.downed, 2.0)
 	await wait(quick_least * 0.6)
@@ -2625,14 +3683,17 @@ func _test_ghouls() -> void:
 	waker.set_grid_pos(at + Vector2(1.2, 0.0))
 	await require_until(func() -> bool: return c2.downed, 2.0)
 	await wait(quick_least * 0.6)
-	check(stilled and game.corpses.corpses.has(c2), "the waker gone out of range: still again; back, the timer starts afresh")
+	check(
+		stilled and game.corpses.corpses.has(c2),
+		"the waker gone out of range: still again; back, the timer starts afresh",
+	)
 	# Gathered while downed: gone for good.
 	game.corpses.remove(c2)
 	await wait(slow_most * 1.2)
 	check(
-			get_tree().get_nodes_in_group(Groups.ENEMIES).filter(
-					func(e: Enemy) -> bool: return e.kind == "ghoul" and not e.dead).size() == 1,
-			"a downed body carried away never rises")
+		get_tree().get_nodes_in_group(Groups.ENEMIES).filter(
+			func(e: Enemy) -> bool: return e.kind == "ghoul" and not e.dead).size() == 1,
+		"a downed body carried away never rises")
 	# Below min_hp: laid to rest.
 	var weak := spawn("ghoul", at, 1.0)
 	weak.max_hp = float(gs.min_hp) / float(gs.rise_hp) * 0.9
@@ -2641,7 +3702,10 @@ func _test_ghouls() -> void:
 	await frames(2)
 	var c3: Corpse = game.corpses.corpses.back()
 	await wait(slow_most * 1.2)
-	check(c3.at_rest and game.corpses.corpses.has(c3) and not c3.downed, "a next life below %s HP: laid to rest, it never rises" % _n(gs.min_hp))
+	check(
+		c3.at_rest and game.corpses.corpses.has(c3) and not c3.downed,
+		"a next life below %s HP: laid to rest, it never rises" % _n(gs.min_hp),
+	)
 	await clear_corpses()
 	# Holy damage lays it to rest at once.
 	var holy := spawn("ghoul", at, 5.0)
@@ -2650,7 +3714,11 @@ func _test_ghouls() -> void:
 	await frames(2)
 	var c4: Corpse = game.corpses.corpses.back()
 	await wait(slow_most * 1.2)
-	check(c4.at_rest and game.corpses.corpses.has(c4) and not c4.downed and game.stats.value(v.id, "ghoul.laid_to_rest") == rest0 + 1.0, "killed by holy damage: laid to rest (and counted)")
+	check(
+		c4.at_rest and game.corpses.corpses.has(c4) and not c4.downed
+		and game.stats.value(v.id, "ghoul.laid_to_rest") == rest0 + 1.0,
+		"killed by holy damage: laid to rest (and counted)",
+	)
 	await clear_corpses()
 	# Fire is no exception.
 	var burnt := spawn("ghoul", at, 5.0)
@@ -2674,7 +3742,10 @@ func _test_ghouls() -> void:
 	var c5: Corpse = game.corpses.corpses.back()
 	await wait(slow_most * 1.2)
 	var held := game.corpses.corpses.has(c5) and c5.downed
-	var later := await wait_until(when_gone(c5, func(x: Object) -> bool: return not game.corpses.corpses.has(x)), slow_most * f)
+	var later := await wait_until(
+		when_gone(c5, func(x: Object) -> bool: return not game.corpses.corpses.has(x)),
+		slow_most * f,
+	)
 	tw.garrison = old_garrison
 	check(f > 1.0 and held and later, "in a High Priest's aura it takes %.0f x as long" % f)
 	await clear_enemies()
@@ -2703,7 +3774,7 @@ func _test_effect_dice() -> void:
 	for i in 300:
 		c.notification(Node.NOTIFICATION_PROCESS)
 		twitched = twitched or c.find_children("*", "Sprite2D", false, false).any(
-				func(s: Sprite2D) -> bool: return s.rotation != 0.0)
+			func(s: Sprite2D) -> bool: return s.rotation != 0.0)
 	check(twitched and randi() == expected, "so does a downed body's twitch")
 	randomize()
 	await clear_corpses()
@@ -2763,7 +3834,7 @@ func _send(rep: Replicator, e: Enemy, copy: Enemy) -> void:
 ## ("vis" is each side's own fog).
 func _state_diff(rep: Replicator, e: Enemy, copy: Enemy) -> Array[String]:
 	var host: Dictionary = rep._describe(e)[3]
-	# (a list that isn't a full description, as of a dead enemy, differs in everything)
+	# A list that isn't a full description, as of a dead enemy, differs in everything
 	var mine: Array = rep._describe(copy)
 	var client: Dictionary = mine[3] if mine.size() > 3 else {}
 	var out: Array[String] = []
@@ -2776,11 +3847,24 @@ func _state_diff(rep: Replicator, e: Enemy, copy: Enemy) -> Array[String]:
 ## Same state, same picture?
 func _in_step(rep: Replicator, e: Enemy, copy: Enemy) -> bool:
 	var diff := _state_diff(rep, e, copy)
-	var same := diff.is_empty() and copy.kind == e.kind and copy.sprite.texture == e.sprite.texture \
+	var same := (
+			diff.is_empty() and copy.kind == e.kind and copy.sprite.texture == e.sprite.texture
 			and copy.modulate.is_equal_approx(e.modulate) and copy.sprite.scale.is_equal_approx(e.sprite.scale)
+	)
 	if not same:
-		print("    %s: state %s; texture %s / %s, modulate %s / %s, scale %s / %s" % [e.label(), diff, e.sprite.texture.resource_path,
-			copy.sprite.texture.resource_path, e.modulate, copy.modulate, e.sprite.scale, copy.sprite.scale])
+		print(
+			"    %s: state %s; texture %s / %s, modulate %s / %s, scale %s / %s"
+			% [
+				e.label(),
+				diff,
+				e.sprite.texture.resource_path,
+				copy.sprite.texture.resource_path,
+				e.modulate,
+				copy.modulate,
+				e.sprite.scale,
+				copy.sprite.scale,
+			],
+		)
 	return same
 
 
@@ -2802,16 +3886,30 @@ func _test_replicated_undead(rep: Replicator) -> void:
 	var pale := Color(0.7, 1.0, 0.75, 0.8)
 	var plain := _still("orc", at)
 	var known := _client_copy(rep, plain)
-	check(_in_step(rep, plain, known) and not known.is_raised() and not known.is_undead() and known.modulate == Color.WHITE, "a client's orc: plain")
+	check(
+		_in_step(rep, plain, known) and not known.is_raised()
+		and not known.is_undead() and known.modulate == Color.WHITE,
+		"a client's orc: plain",
+	)
 	plain.make_raised(EnemyData.find(&"necromancer") as NecromancerData, 0.5, 1000.0)
 	var fresh := _client_copy(rep, plain)
 	_send(rep, plain, known)
 	for c: Enemy in [fresh, known]:
-		check(_in_step(rep, plain, c) and c.is_raised() and not c.is_undead() and c.is_unholy() and c.modulate == pale and is_equal_approx(c.max_hp, plain.max_hp) and c.sprite.texture == Art.tex("unit_orc"), "raised: pale, unholy, at half the HP on a client (%s)" % ("just met" if c == fresh else "known before"))
+		var when := "just met" if c == fresh else "known before"
+		check(
+			_in_step(rep, plain, c) and c.is_raised() and not c.is_undead()
+			and c.is_unholy() and c.modulate == pale and is_equal_approx(c.max_hp, plain.max_hp)
+			and c.sprite.texture == Art.tex("unit_orc"),
+			"raised: pale, unholy, at half the HP on a client (%s)" % when,
+		)
 	var ling := _still("spiderling", at)
 	ling.make_undead(EnemyData.find(&"necromancer") as NecromancerData)
 	var ling2 := _client_copy(rep, ling)
-	check(_in_step(rep, ling, ling2) and ling2.is_undead() and not ling2.is_raised() and ling2.is_unholy() and ling2.modulate == pale, "undead from the start: as pale, but not raised")
+	check(
+		_in_step(rep, ling, ling2) and ling2.is_undead() and not ling2.is_raised()
+		and ling2.is_unholy() and ling2.modulate == pale,
+		"undead from the start: as pale, but not raised",
+	)
 
 
 func _test_replicated_flyers(rep: Replicator) -> void:
@@ -2819,21 +3917,38 @@ func _test_replicated_flyers(rep: Replicator) -> void:
 	# A vampire into a bat and back (the change takes a moment).
 	var vp := _still("vampire", at)
 	var vp2 := _client_copy(rep, vp)
-	check(_in_step(rep, vp, vp2) and not _is_bat(vp2) and not vp2.flies() and (vp2.flight == null or vp2.flight.shadow == null), "a client's vampire: on its feet, no shadow")
+	check(
+		_in_step(rep, vp, vp2) and not _is_bat(vp2) and not vp2.flies()
+		and (vp2.flight == null or vp2.flight.shadow == null),
+		"a client's vampire: on its feet, no shadow",
+	)
 	vp.set_airborne(true)
 	_send(rep, vp, vp2)
 	var bat := _client_copy(rep, vp)
 	await wait(0.6)
 	for c: Enemy in [bat, vp2]:
-		check(_in_step(rep, vp, c) and _is_bat(c) and c.flies() and c.sprite.texture == Art.tex("unit_vampire_bat") and c.sprite.scale.is_equal_approx(Vector2(0.5, 0.5)) and _shadow_shown(c), "as a bat: it flies, with the bat's look over its shadow (%s)" % ("just met" if c == bat else "known before"))
+		check(
+			_in_step(rep, vp, c) and _is_bat(c) and c.flies()
+			and c.sprite.texture == Art.tex("unit_vampire_bat")
+			and c.sprite.scale.is_equal_approx(Vector2(0.5, 0.5)) and _shadow_shown(c),
+			"as a bat: it flies, with the bat's look over its shadow (%s)"
+			% ("just met" if c == bat else "known before"),
+		)
 	vp.set_airborne(false)
 	_send(rep, vp, vp2)
 	await wait(0.6)
-	check(_in_step(rep, vp, vp2) and not vp2.flies() and vp2.sprite.texture == Art.tex("unit_vampire") and not _shadow_shown(vp2), "and back on its feet as a vampire, the shadow gone")
+	check(
+		_in_step(rep, vp, vp2) and not vp2.flies()
+		and vp2.sprite.texture == Art.tex("unit_vampire") and not _shadow_shown(vp2),
+		"and back on its feet as a vampire, the shadow gone",
+	)
 	# A vulture lands, eats twice, and takes off again, bigger.
 	var vu := _still("vulture", at)
 	var vu2 := _client_copy(rep, vu)
-	check(_in_step(rep, vu, vu2) and vu2.flies() and not _is_landed(vu2) and _shadow_shown(vu2), "a client's vulture: in the air over its shadow")
+	check(
+		_in_step(rep, vu, vu2) and vu2.flies() and not _is_landed(vu2) and _shadow_shown(vu2),
+		"a client's vulture: in the air over its shadow",
+	)
 	vu.set_landed(true)
 	var vub := vu.behavior as VultureBehavior
 	vub.set_meals(vu, 2)
@@ -2841,27 +3956,55 @@ func _test_replicated_flyers(rep: Replicator) -> void:
 	var eating := _client_copy(rep, vu)
 	_send(rep, vu, vu2)
 	for c: Enemy in [eating, vu2]:
-		check(_in_step(rep, vu, c) and _is_landed(c) and not c.flies() and (c.behavior as VultureBehavior).meals == 2 and c.sprite.texture == Art.tex("unit_vulture_landed") and c.sprite.scale.is_equal_approx(big) and not _shadow_shown(c), "landed and fed twice: on the ground, a fifth bigger, no shadow (%s)" % ("just met" if c == eating else "known before"))
+		check(
+			_in_step(rep, vu, c) and _is_landed(c) and not c.flies()
+			and (c.behavior as VultureBehavior).meals == 2
+			and c.sprite.texture == Art.tex("unit_vulture_landed")
+			and c.sprite.scale.is_equal_approx(big) and not _shadow_shown(c),
+			"landed and fed twice: on the ground, a fifth bigger, no shadow (%s)"
+			% ("just met" if c == eating else "known before"),
+		)
 	vu.set_landed(false)
 	_send(rep, vu, vu2)
-	check(_in_step(rep, vu, vu2) and vu2.flies() and vu2.sprite.texture == Art.tex("unit_vulture") and vu2.sprite.scale.is_equal_approx(big) and _shadow_shown(vu2), "off again: flying, still bigger, its shadow back")
+	check(
+		_in_step(rep, vu, vu2) and vu2.flies()
+		and vu2.sprite.texture == Art.tex("unit_vulture") and vu2.sprite.scale.is_equal_approx(big)
+		and _shadow_shown(vu2),
+		"off again: flying, still bigger, its shadow back",
+	)
 
 
 func _test_replicated_ghost(rep: Replicator) -> void:
 	var gd := EnemyData.find(&"ghost") as GhostData
 	var gh := _still("ghost", Vector2(road_out(10)))
 	var gh2 := _client_copy(rep, gh)
-	check(_in_step(rep, gh, gh2) and not (gh2.behavior as GhostBehavior).faded and gh2.targetable() and gh2.scary() and _shadow_shown(gh2), "a client's solid ghost: over its shadow, feared")
+	check(
+		_in_step(rep, gh, gh2)
+		and not (gh2.behavior as GhostBehavior).faded and gh2.targetable()
+		and gh2.scary() and _shadow_shown(gh2),
+		"a client's solid ghost: over its shadow, feared",
+	)
 	(gh.behavior as GhostBehavior).set_faded(gh, true)
 	_send(rep, gh, gh2)
 	var unseen := _client_copy(rep, gh)
 	await wait(gd.phase_time + 0.2)
 	for c: Enemy in [unseen, gh2]:
-		check(_in_step(rep, gh, c) and (c.behavior as GhostBehavior).faded and not c.targetable() and not c.scary() and is_equal_approx(c.modulate.a, gd.faded_alpha), "faded: all but unseen, untargetable, feared by nobody (%s)" % ("just met" if c == unseen else "known before"))
+		check(
+			_in_step(rep, gh, c) and (c.behavior as GhostBehavior).faded
+			and not c.targetable() and not c.scary()
+			and is_equal_approx(c.modulate.a, gd.faded_alpha),
+			"faded: all but unseen, untargetable, feared by nobody (%s)"
+			% ("just met" if c == unseen else "known before"),
+		)
 	(gh.behavior as GhostBehavior).set_faded(gh, false)
 	_send(rep, gh, gh2)
 	await wait(gd.phase_time + 0.2)
-	check(_in_step(rep, gh, gh2) and not (gh2.behavior as GhostBehavior).faded and gh2.targetable() and is_equal_approx(gh2.modulate.a, 1.0), "and solid again")
+	check(
+		_in_step(rep, gh, gh2)
+		and not (gh2.behavior as GhostBehavior).faded and gh2.targetable()
+		and is_equal_approx(gh2.modulate.a, 1.0),
+		"and solid again",
+	)
 
 
 func _test_replicated_riders(rep: Replicator) -> void:
@@ -2870,24 +4013,61 @@ func _test_replicated_riders(rep: Replicator) -> void:
 	r.take_damage(5.0, null)
 	r.mount.charge_ready = true
 	var r2 := _client_copy(rep, r)
-	await wait(0.2)  # (the red of the hit is gone)
+	# The red of the hit is gone
+	await wait(0.2)
 	var number_before := r.uid
-	check(_in_step(rep, r, r2) and r2.is_mounted() and r2.mount.animal == &"wolf" and r2.mount_hp() == snappedf(r.mount_hp(), 0.5) and r2.mount_hp() < r2.mount.max_hp and r2.mount.max_hp == r.mount.max_hp and r2.hp == r2.max_hp and r2.mount.charge_ready and r2.sprite.texture == Art.tex("unit_goblin_raider"), "a client's raider: its hurt wolf (%.0f of %.0f HP) and its charge" % [r2.mount_hp(), r2.mount.max_hp])
+	check(
+		_in_step(rep, r, r2) and r2.is_mounted() and r2.mount.animal == &"wolf"
+		and r2.mount_hp() == snappedf(r.mount_hp(), 0.5) and r2.mount_hp() < r2.mount.max_hp
+		and r2.mount.max_hp == r.mount.max_hp and r2.hp == r2.max_hp and r2.mount.charge_ready
+		and r2.sprite.texture == Art.tex("unit_goblin_raider"),
+		"a client's raider: its hurt wolf (%.0f of %.0f HP) and its charge" % [r2.mount_hp(), r2.mount.max_hp],
+	)
 	r.dismount(null, true)
 	_send(rep, r, r2)
-	check(r2.data() == EnemyData.find(&"goblin"), "a client's raider gets a goblin's data with its kind (%s)" % str(r2.data()))
-	check(r.kind == &"goblin" and _in_step(rep, r, r2) and r2.kind == &"goblin" and not r2.is_mounted() and r2.mount_hp() == 0.0 and r2.sprite.texture == Art.tex("unit_goblin"), "its wolf slain, it is a goblin on foot there too")
-	check(r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior) and r2.behavior is MountedBehavior, "only the host changes its behaviour: a client's keeps the raider's")
-	check(r.uid != number_before and r2.uid == r.uid and r2.label() == r.label(), "the goblin has the host's new number there too (%s, the host's %s)" % [r2.label(), r.label()])
+	check(
+		r2.data() == EnemyData.find(&"goblin"),
+		"a client's raider gets a goblin's data with its kind (%s)" % str(r2.data()),
+	)
+	check(
+		r.kind == &"goblin" and _in_step(rep, r, r2) and r2.kind == &"goblin"
+		and not r2.is_mounted() and r2.mount_hp() == 0.0
+		and r2.sprite.texture == Art.tex("unit_goblin"),
+		"its wolf slain, it is a goblin on foot there too",
+	)
+	check(
+		r.behavior is MeleeBehavior and not (r.behavior is MountedBehavior) and r2.behavior is MountedBehavior,
+		"only the host changes its behaviour: a client's keeps the raider's",
+	)
+	check(
+		r.uid != number_before and r2.uid == r.uid and r2.label() == r.label(),
+		"the goblin has the host's new number there too (%s, the host's %s)" % [r2.label(), r.label()],
+	)
 	# A captain a scenario put on a horse: a rider by its state alone.
-	game.waves._spawn({"kind": "legion_captain", "spawn": game.map.edge_spawns[0], "hp_scale": 1.0, "village": game.player_village, "mount": "horse", "mount_hp": 60.0})
+	game.waves._spawn({
+		"kind": "legion_captain",
+		"spawn": game.map.edge_spawns[0],
+		"hp_scale": 1.0,
+		"village": game.player_village,
+		"mount": "horse",
+		"mount_hp": 60.0,
+	})
 	var cap: Enemy = get_tree().get_nodes_in_group(Groups.ENEMIES).back()
 	cap.set_process(false)
 	var cap2 := _client_copy(rep, cap)
-	check(_in_step(rep, cap, cap2) and cap2.is_mounted() and cap2.mount.animal == &"horse" and cap2.mount_hp() == 60.0 and cap2.sprite.texture == Art.tex("unit_legion_captain_mounted"), "a captain on a horse: mounted, with the mounted look")
+	check(
+		_in_step(rep, cap, cap2) and cap2.is_mounted() and cap2.mount.animal == &"horse"
+		and cap2.mount_hp() == 60.0
+		and cap2.sprite.texture == Art.tex("unit_legion_captain_mounted"),
+		"a captain on a horse: mounted, with the mounted look",
+	)
 	cap.dismount(null, true)
 	_send(rep, cap, cap2)
-	check(cap.kind == &"legion_captain" and _in_step(rep, cap, cap2) and not cap2.is_mounted() and cap2.sprite.texture == Art.tex("unit_legion_captain"), "and on foot again")
+	check(
+		cap.kind == &"legion_captain" and _in_step(rep, cap, cap2) and not cap2.is_mounted()
+		and cap2.sprite.texture == Art.tex("unit_legion_captain"),
+		"and on foot again",
+	)
 
 
 func _test_replicated_thief(rep: Replicator) -> void:
@@ -2900,8 +4080,8 @@ func _test_replicated_thief(rep: Replicator) -> void:
 	_send(rep, th, th2)
 	for c: Enemy in [robber, th2]:
 		check(
-				_in_step(rep, th, c) and _loot(c).loot_gold == 20 and _loot(c).loot_cargo == null and _sack_shown(c),
-				"with 20 stolen gold: a sack (%s)" % ("just met" if c == robber else "known before"),
+			_in_step(rep, th, c) and _loot(c).loot_gold == 20 and _loot(c).loot_cargo == null and _sack_shown(c),
+			"with 20 stolen gold: a sack (%s)" % ("just met" if c == robber else "known before"),
 		)
 	tb.set_loot(th, 0)
 	_send(rep, th, th2)
@@ -2911,8 +4091,8 @@ func _test_replicated_thief(rep: Replicator) -> void:
 	tb.set_cargo(th, haul)
 	_send(rep, th, th2)
 	check(
-			_in_step(rep, th, th2) and _loot(th2).loot_cargo != null and _loot(th2).loot_gold == 0 and _sack_shown(th2),
-			"with a caravan's cargo: a sack too",
+		_in_step(rep, th, th2) and _loot(th2).loot_cargo != null and _loot(th2).loot_gold == 0 and _sack_shown(th2),
+		"with a caravan's cargo: a sack too",
 	)
 	tb.set_cargo(th, null)
 	_send(rep, th, th2)
@@ -2940,18 +4120,29 @@ func _test_replicated_spells(rep: Replicator) -> void:
 	nb.channel_to = at + Vector2(1.5, 0.5)
 	var nec2 := _client_copy(rep, nec)
 	var nb2 := nec2.behavior as NecromancerBehavior
-	check(_in_step(rep, nec, nec2) and nb2.channel_to == at + Vector2(1.5, 0.5), "a client's necromancer: its beam to the corpse")
+	check(
+		_in_step(rep, nec, nec2) and nb2.channel_to == at + Vector2(1.5, 0.5),
+		"a client's necromancer: its beam to the corpse",
+	)
 	nb.channel_to = Vector2.INF
 	_send(rep, nec, nec2)
 	check(_in_step(rep, nec, nec2) and nb2.channel_to == Vector2.INF, "the spell over: no beam")
 	var egg := _still("spider_egg", at)
 	var egg2 := _client_copy(rep, egg)
-	check(_in_step(rep, egg, egg2) and not _egg(egg2).shell and not egg2.dead and egg2.sprite.texture == Art.tex("unit_spider_egg"), "a client's egg: whole")
+	check(
+		_in_step(rep, egg, egg2) and not _egg(egg2).shell and not egg2.dead
+		and egg2.sprite.texture == Art.tex("unit_spider_egg"),
+		"a client's egg: whole",
+	)
 	_egg(egg).hatch_out(egg)
 	var broken := _client_copy(rep, egg)
 	_send(rep, egg, egg2)
 	for c: Enemy in [broken, egg2]:
-		check(_in_step(rep, egg, c) and _egg(c).shell and c.dead and not c.targetable() and c.sprite.texture == Art.tex("unit_spider_egg_shell"), "hatched: only its broken shell (%s)" % ("just met" if c == broken else "known before"))
+		check(
+			_in_step(rep, egg, c) and _egg(c).shell and c.dead and not c.targetable()
+			and c.sprite.texture == Art.tex("unit_spider_egg_shell"),
+			"hatched: only its broken shell (%s)" % ("just met" if c == broken else "known before"),
+		)
 
 
 # --- camp guards: any kind, with a guard's behaviour -----------------------------------------------------
@@ -2974,9 +4165,18 @@ func _test_camp_guards() -> void:
 	var left := vp.max_hp * below * 0.5
 	vp.take_damage(vp.max_hp - left, null)
 	await wait(0.5)
-	check(vp.behavior is CampBehavior and not vp.dead and is_equal_approx(vp.hp, left) and not _is_bat(vp) and not vp.flies() and vp.targetable() and vp.sprite.texture == Art.tex("unit_vampire"), "a camp's vampire hurt below %d %% stays on its feet (%.1f of %.0f HP)" % [roundi(below * 100.0), vp.hp, vp.max_hp])
+	check(
+		vp.behavior is CampBehavior and not vp.dead and is_equal_approx(vp.hp, left)
+		and not _is_bat(vp) and not vp.flies() and vp.targetable()
+		and vp.sprite.texture == Art.tex("unit_vampire"),
+		"a camp's vampire hurt below %d %% stays on its feet (%.1f of %.0f HP)"
+		% [roundi(below * 100.0), vp.hp, vp.max_hp],
+	)
 	vp.take_damage(vp.max_hp, null, Damage.Category.PROJECTILE)
-	check(vp.dead and not _is_bat(vp) and camp.alive().is_empty() and camp.cleared, "and the next deadly blow kills it, like any fighter")
+	check(
+		vp.dead and not _is_bat(vp) and camp.alive().is_empty() and camp.cleared,
+		"and the next deadly blow kills it, like any fighter",
+	)
 	var vp2 := _make_camp(road_out(16)).add_guard(&"vampire", 10.0)
 	vp2.take_damage(1e9, null, Damage.Category.PROJECTILE)
 	check(vp2.dead and not _is_bat(vp2), "even the first, at full HP")
@@ -3007,8 +4207,8 @@ func _test_camp_guards() -> void:
 	check(last.dead and _kill_gold() == gold0 + worth, "a guard shot by a unit gone since pays the unit's village")
 	check(game.stats.value(v.id, "kills") == kills0 + 1, "and counts as that village's kill")
 	check(
-			last_camp.cleared and told.size() == 2,
-			"the log names the village for the kill and for the cleared camp (%s)" % str(told))
+		last_camp.cleared and told.size() == 2,
+		"the log names the village for the kill and for the cleared camp (%s)" % str(told))
 	# Slimes on guard keep their colours through a save.
 	var slimes := _make_camp(road_out(18))
 	var want := {}
@@ -3030,7 +4230,10 @@ func _test_camp_guards() -> void:
 	for s in slimes.alive():
 		if s.sprite.texture == Art.tex("unit_slime3_" + s.look.color):
 			got[s.nid] = s.look.color
-	check(not colors.is_empty() and want.size() == colors.size() and got == want, "a camp's slimes keep their colours through a save (%s)" % str(got.values()))
+	check(
+		not colors.is_empty() and want.size() == colors.size() and got == want,
+		"a camp's slimes keep their colours through a save (%s)" % str(got.values()),
+	)
 	for s in slimes.alive():
 		kill(s)
 	await frames(3)
@@ -3052,12 +4255,17 @@ func _test_camp_guard_walks() -> void:
 		if pathing.is_walkable(t):
 			wall.append(t)
 			pathing.set_solid(t, true)
-	var g := camp.add_guard(&"goblin", 50.0)  # (its spot by the fire off the wall)
+	# Its spot by the fire off the wall
+	var g := camp.add_guard(&"goblin", 50.0)
 	var home := (g.behavior as CampBehavior).home
 	var start := Vector2(c + Vector2i(-2, 0))
 	var foe_at := Vector2(c + Vector2i(2, 0))
 	var way := pathing.find_path(Vector2i(start), Vector2i(foe_at))
-	check(pathing.is_walkable(Vector2i(start)) and pathing.is_walkable(Vector2i(foe_at)) and not pathing.is_walkable(c) and way.size() > 5, "a wall between a camp's guard and the hero, with a way round (%d steps)" % way.size())
+	check(
+		pathing.is_walkable(Vector2i(start)) and pathing.is_walkable(Vector2i(foe_at))
+		and not pathing.is_walkable(c) and way.size() > 5,
+		"a wall between a camp's guard and the hero, with a way round (%d steps)" % way.size(),
+	)
 	g.set_grid_pos(start)
 	var h := game.hero
 	h.hp = h.max_hp()
@@ -3075,7 +4283,10 @@ func _test_camp_guard_walks() -> void:
 		if not pathing.is_walkable(g.current_tile()):
 			through += 1
 		last = g.grid_pos
-	check(g.grid_pos.distance_to(foe_at) <= Config.SUMMON_ATTACK_RANGE + 0.05 and through == 0, "the guard goes round the wall to the hero, never through it (%d frames inside it)" % through)
+	check(
+		g.grid_pos.distance_to(foe_at) <= Config.SUMMON_ATTACK_RANGE + 0.05 and through == 0,
+		"the guard goes round the wall to the hero, never through it (%d frames inside it)" % through,
+	)
 	check(walked > 10, "and its walk shows while it goes (%d frames)" % walked)
 	h.remove_from_group(Groups.MELEE_DEFENDERS)
 	h.set_grid_pos(Vector2(game.player_village.center))
@@ -3093,7 +4304,11 @@ func _test_camp_guard_walks() -> void:
 		if not pathing.is_walkable(g.current_tile()):
 			through += 1
 		last = g.grid_pos
-	check(g.grid_pos.distance_to(home) <= 0.05 and through == 0 and walked > 10, "nobody left: it walks back to its spot, round the wall (%d frames walking, %d inside it)" % [walked, through])
+	check(
+		g.grid_pos.distance_to(home) <= 0.05 and through == 0 and walked > 10,
+		"nobody left: it walks back to its spot, round the wall (%d frames walking, %d inside it)"
+		% [walked, through],
+	)
 	await frames(2)
 	check(not g.moving, "and stands there")
 	# A foe on a tile it can't stand on (as deep water, or forest under the
@@ -3110,7 +4325,11 @@ func _test_camp_guard_walks() -> void:
 		t0 += get_process_delta_time()
 		if not pathing.is_walkable(g.current_tile()):
 			through += 1
-	check(h.hp < hp0 and through == 0, "a foe on a tile it can't stand on: it strikes from the next tile (%.1f HP taken, %d frames off the ground)" % [hp0 - h.hp, through])
+	check(
+		h.hp < hp0 and through == 0,
+		"a foe on a tile it can't stand on: it strikes from the next tile (%.1f HP taken, %d frames off the ground)"
+		% [hp0 - h.hp, through],
+	)
 	pathing.set_solid(f_tile, false)
 	h.hp = h.max_hp()
 	# Beyond its leash (pushed, or loaded there), it still steps back in after a foe.
@@ -3119,7 +4338,10 @@ func _test_camp_guard_walks() -> void:
 		for dx in range(-r, r + 1):
 			for dy in [-r, r]:
 				for t: Vector2i in [c + Vector2i(dx, dy), c + Vector2i(dy, dx)]:
-					if out.x < 0 and Vector2(t).distance_to(Vector2(c)) > Config.CAMP_LEASH and not pathing.find_path(t, f_tile).is_empty():
+					if (
+							out.x < 0 and Vector2(t).distance_to(Vector2(c)) > Config.CAMP_LEASH
+							and not pathing.find_path(t, f_tile).is_empty()
+					):
 						out = t
 	check(out.x >= 0, "a spot beyond the leash with a way to the hero (%s)" % str(out))
 	if out.x >= 0:
@@ -3127,7 +4349,11 @@ func _test_camp_guard_walks() -> void:
 		h.set_grid_pos(foe_at)
 		var d0 := g.grid_pos.distance_to(Vector2(c))
 		await wait(1.5)
-		check(g.grid_pos.distance_to(Vector2(c)) < d0 - 0.5, "beyond its leash it steps back towards the camp after the hero (%.1f -> %.1f tiles)" % [d0, g.grid_pos.distance_to(Vector2(c))])
+		check(
+			g.grid_pos.distance_to(Vector2(c)) < d0 - 0.5,
+			"beyond its leash it steps back towards the camp after the hero (%.1f -> %.1f tiles)"
+			% [d0, g.grid_pos.distance_to(Vector2(c))],
+		)
 	h.remove_from_group(Groups.MELEE_DEFENDERS)
 	h.set_grid_pos(Vector2(game.player_village.center))
 	h.hp = h.max_hp()
